@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Architecture (fully light)</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    background: #f4ede0;          /* cream — matches user's slide */
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    padding: 24px;
+}
+.architecture-wrapper {
+    background: #f4ede0;          /* same cream — no dark card */
+    border-radius: 15px;
+    padding: 12px;
+}
+svg.diagram { width: 100%; height: auto; display: block; }
+.node { transition: filter 0.3s; }
+
+/* Slow animations — same timing as the previous slow version */
+@keyframes pulse-stroke {
+    0%, 100% { stroke-opacity: 1; }
+    50%      { stroke-opacity: 0.45; }
+}
+.pulse { animation: pulse-stroke 7s ease-in-out infinite; }
+
+@keyframes flow-dash { to { stroke-dashoffset: -24; } }
+.flow-line {
+    stroke-dasharray: 8 4;
+    animation: flow-dash 4.5s linear infinite;
+}
+</style>
+</head>
+<body>
+<div class="architecture-wrapper">
+<!--
+    LIGHT-THEME COLOR PALETTE (designed for cream background):
+      Cyan accent:  #0891b2  (dark teal — was #00d4ff)
+      Blue accent:  #1e40af  (dark blue — was #4488ff)
+      Orange:       #c2410c  (burnt orange — was #ff8800)
+      Red:          #b91c1c  (dark red — was #ff4444)
+      Purple:       #6d28d9  (dark purple — was #a78bfa)
+      Text body:    #1f2937  (slate-800 — was #b0e0ff)
+      Text muted:   #4b5563  (slate-600)
+      Card fills:   subtle tints of accent on cream
+-->
+<svg class="diagram" viewBox="0 0 1500 1080" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+    <defs>
+        <marker id="arrowhead" markerWidth="10" markerHeight="8" refX="10" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+            <polygon points="0 0, 10 4, 0 8" fill="#0891b2"/>
+        </marker>
+        <marker id="arrowhead-red" markerWidth="10" markerHeight="8" refX="10" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+            <polygon points="0 0, 10 4, 0 8" fill="#b91c1c"/>
+        </marker>
+        <radialGradient id="dataDot" cx="50%" cy="50%" r="50%">
+            <stop offset="0%"   stop-color="#0891b2" stop-opacity="1"/>
+            <stop offset="60%"  stop-color="#0891b2" stop-opacity="0.6"/>
+            <stop offset="100%" stop-color="#0891b2" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="ctrlDot" cx="50%" cy="50%" r="50%">
+            <stop offset="0%"   stop-color="#b91c1c" stop-opacity="1"/>
+            <stop offset="60%"  stop-color="#b91c1c" stop-opacity="0.6"/>
+            <stop offset="100%" stop-color="#b91c1c" stop-opacity="0"/>
+        </radialGradient>
+    </defs>
+
+    <!-- LAYER 1 -->
+    <rect x="20" y="50" width="1460" height="180" fill="rgba(8, 145, 178, 0.06)" stroke="rgba(8, 145, 178, 0.25)" stroke-width="1" rx="10"/>
+    <rect x="40" y="80" width="220" height="120" fill="rgba(8, 145, 178, 0.12)" stroke="#0891b2" stroke-width="2" rx="8"/>
+    <text x="60" y="108" font-size="13" font-weight="bold" fill="#155e75" letter-spacing="2">LAYER 01</text>
+    <text x="60" y="140" font-size="22" font-weight="bold" fill="#0891b2">EDGE LAYER</text>
+    <text x="60" y="164" font-size="13" fill="#1f2937">Intelligent Sensor</text>
+    <text x="60" y="182" font-size="13" fill="#1f2937">&amp; Control (ISC)</text>
+    <line x1="60" y1="194" x2="100" y2="194" stroke="#0891b2" stroke-width="2"/>
+
+    <g class="node">
+        <rect x="450" y="80" width="200" height="120" fill="rgba(30, 64, 175, 0.08)" stroke="#1e40af" stroke-width="2" rx="8" class="pulse"/>
+        <g transform="translate(475, 98)" stroke="#0891b2" stroke-width="1.8" fill="none" stroke-linecap="round">
+            <line x1="10" y1="2" x2="6" y2="22"/>
+            <line x1="14" y1="2" x2="18" y2="22"/>
+            <line x1="6" y1="10" x2="18" y2="10"/>
+            <line x1="5" y1="16" x2="19" y2="16"/>
+            <path d="M 0 2 Q 2 0 4 2"><animate attributeName="opacity" values="0.2;1;0.2" dur="4.5s" repeatCount="indefinite"/></path>
+            <path d="M 20 2 Q 22 0 24 2"><animate attributeName="opacity" values="0.2;1;0.2" dur="4.5s" begin="0.9s" repeatCount="indefinite"/></path>
+        </g>
+        <text x="560" y="110" text-anchor="middle" font-size="16" font-weight="bold" fill="#0891b2">CBS Tower 1</text>
+        <text x="550" y="138" text-anchor="middle" font-size="13" fill="#1f2937">ISC Unit</text>
+        <text x="550" y="161" text-anchor="middle" font-size="12" fill="#1f2937">Sensors</text>
+        <text x="550" y="183" text-anchor="middle" font-size="12" fill="#1f2937">Controllers</text>
+    </g>
+
+    <circle cx="715" cy="140" r="4" fill="#0891b2"><animate attributeName="opacity" values="0.3;1;0.3" dur="4.5s" repeatCount="indefinite"/></circle>
+    <circle cx="730" cy="140" r="4" fill="#0891b2"><animate attributeName="opacity" values="0.3;1;0.3" dur="4.5s" begin="0.9s" repeatCount="indefinite"/></circle>
+    <circle cx="745" cy="140" r="4" fill="#0891b2"><animate attributeName="opacity" values="0.3;1;0.3" dur="4.5s" begin="1.8s" repeatCount="indefinite"/></circle>
+
+    <g class="node">
+        <rect x="790" y="80" width="200" height="120" fill="rgba(30, 64, 175, 0.08)" stroke="#1e40af" stroke-width="2" rx="8" class="pulse"/>
+        <g transform="translate(815, 98)" stroke="#0891b2" stroke-width="1.8" fill="none" stroke-linecap="round">
+            <line x1="10" y1="2" x2="6" y2="22"/>
+            <line x1="14" y1="2" x2="18" y2="22"/>
+            <line x1="6" y1="10" x2="18" y2="10"/>
+            <line x1="5" y1="16" x2="19" y2="16"/>
+            <path d="M 0 2 Q 2 0 4 2"><animate attributeName="opacity" values="0.2;1;0.2" dur="4.5s" begin="1.5s" repeatCount="indefinite"/></path>
+            <path d="M 20 2 Q 22 0 24 2"><animate attributeName="opacity" values="0.2;1;0.2" dur="4.5s" begin="2.4s" repeatCount="indefinite"/></path>
+        </g>
+        <text x="900" y="110" text-anchor="middle" font-size="16" font-weight="bold" fill="#0891b2">CBS Tower N</text>
+        <text x="890" y="138" text-anchor="middle" font-size="13" fill="#1f2937">ISC Unit</text>
+        <text x="890" y="161" text-anchor="middle" font-size="12" fill="#1f2937">Sensors</text>
+        <text x="890" y="183" text-anchor="middle" font-size="12" fill="#1f2937">Controllers</text>
+    </g>
+
+    <rect x="1180" y="80" width="280" height="120" fill="rgba(8, 145, 178, 0.05)" stroke="rgba(8, 145, 178, 0.35)" stroke-width="1.5" rx="8"/>
+    <text x="1200" y="110" font-size="14" font-weight="bold" fill="#0891b2">⚡ Components</text>
+    <text x="1200" y="132" font-size="13" fill="#1f2937">• Voltage / Current Sensors</text>
+    <text x="1200" y="151" font-size="13" fill="#1f2937">• Power Consumption Metering</text>
+    <text x="1200" y="170" font-size="13" fill="#1f2937">• Local Load Balancing</text>
+    <text x="1200" y="189" font-size="13" fill="#1f2937">• MQTT / Modbus Uplink</text>
+
+    <!-- LAYER 2 -->
+    <rect x="20" y="245" width="1460" height="155" fill="rgba(194, 65, 12, 0.05)" stroke="rgba(194, 65, 12, 0.3)" stroke-width="1" rx="10"/>
+    <rect x="40" y="270" width="220" height="105" fill="rgba(194, 65, 12, 0.1)" stroke="#c2410c" stroke-width="2" rx="8"/>
+    <text x="60" y="298" font-size="13" font-weight="bold" fill="#9a3412" letter-spacing="2">LAYER 02</text>
+    <text x="60" y="328" font-size="22" font-weight="bold" fill="#c2410c">COMMUNICATION</text>
+    <text x="60" y="350" font-size="13" fill="#1f2937">Secure Message</text>
+    <text x="60" y="368" font-size="13" fill="#1f2937">Broker</text>
+
+    <g class="node">
+        <rect x="500" y="275" width="450" height="100" fill="rgba(194, 65, 12, 0.1)" stroke="#c2410c" stroke-width="3" rx="8" class="pulse"/>
+        <g transform="translate(525, 308)" stroke="#c2410c" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="10" width="18" height="14" rx="2"/>
+            <path d="M 7 10 V 6 a 5 5 0 0 1 10 0 V 10"/>
+            <circle cx="12" cy="17" r="1.5" fill="#c2410c"/>
+        </g>
+        <text x="735" y="308" text-anchor="middle" font-size="17" font-weight="bold" fill="#0891b2">Secure MQTT Broker</text>
+        <text x="725" y="336" text-anchor="middle" font-size="13" fill="#1f2937">Mosquitto + TLS Encryption</text>
+        <text x="725" y="358" text-anchor="middle" font-size="13" fill="#1f2937">Pub-Sub Messaging | Real-time Data Exchange</text>
+    </g>
+
+    <rect x="1180" y="270" width="280" height="105" fill="rgba(194, 65, 12, 0.04)" stroke="rgba(194, 65, 12, 0.35)" stroke-width="1.5" rx="8"/>
+    <text x="1200" y="298" font-size="14" font-weight="bold" fill="#c2410c">🔐 Components</text>
+    <text x="1200" y="319" font-size="13" fill="#1f2937">• Mosquitto MQTT Broker</text>
+    <text x="1200" y="338" font-size="13" fill="#1f2937">• TLS / SSL Encryption</text>
+    <text x="1200" y="357" font-size="13" fill="#1f2937">• Pub-Sub Topics</text>
+    <text x="1200" y="376" font-size="13" fill="#1f2937">• Low-Latency Routing</text>
+
+    <!-- LAYER 3 -->
+    <rect x="20" y="415" width="1460" height="180" fill="rgba(30, 64, 175, 0.05)" stroke="rgba(30, 64, 175, 0.3)" stroke-width="1" rx="10"/>
+    <rect x="40" y="440" width="220" height="130" fill="rgba(30, 64, 175, 0.08)" stroke="#1e40af" stroke-width="2" rx="8"/>
+    <text x="60" y="468" font-size="13" font-weight="bold" fill="#1e3a8a" letter-spacing="2">LAYER 03</text>
+    <text x="60" y="500" font-size="22" font-weight="bold" fill="#0891b2">CLOUD &amp;</text>
+    <text x="60" y="524" font-size="22" font-weight="bold" fill="#0891b2">FRONTEND</text>
+    <text x="60" y="546" font-size="13" fill="#1f2937">Backend Processing</text>
+    <text x="60" y="563" font-size="13" fill="#1f2937">&amp; User Interface</text>
+
+    <g class="node">
+        <rect x="430" y="445" width="450" height="125" fill="rgba(30, 64, 175, 0.08)" stroke="#1e40af" stroke-width="2" rx="8" class="pulse"/>
+        <g transform="translate(455, 463)" stroke="#0891b2" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M 6 18 a 5 5 0 0 1 0 -10 a 6 6 0 0 1 11 -2 a 4 4 0 0 1 4 7 a 4 4 0 0 1 -4 5 z"/>
+        </g>
+        <text x="685" y="477" text-anchor="middle" font-size="16" font-weight="bold" fill="#0891b2">Cloud Operations</text>
+        <text x="655" y="502" text-anchor="middle" font-size="13" fill="#1f2937">Node.js | Express.js | PostgreSQL</text>
+        <text x="655" y="524" text-anchor="middle" font-size="13" fill="#1f2937">RESTful API Endpoints</text>
+        <text x="655" y="546" text-anchor="middle" font-size="13" fill="#1f2937">Data Pre-processing &amp; Clustering</text>
+    </g>
+
+    <g class="node">
+        <rect x="930" y="445" width="220" height="125" fill="rgba(30, 64, 175, 0.08)" stroke="#1e40af" stroke-width="2" rx="8" class="pulse"/>
+        <g transform="translate(950, 460)" stroke="#0891b2" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="2" width="20" height="14" rx="1.5"/>
+            <line x1="8" y1="20" x2="16" y2="20"/>
+            <line x1="12" y1="16" x2="12" y2="20"/>
+            <rect x="5" y="10" width="2" height="3" fill="#0891b2" stroke="none">
+                <animate attributeName="height" values="3;6;3" dur="6s" repeatCount="indefinite"/>
+                <animate attributeName="y" values="10;7;10" dur="6s" repeatCount="indefinite"/>
+            </rect>
+            <rect x="9" y="7" width="2" height="6" fill="#0891b2" stroke="none">
+                <animate attributeName="height" values="6;3;6" dur="6s" repeatCount="indefinite"/>
+                <animate attributeName="y" values="7;10;7" dur="6s" repeatCount="indefinite"/>
+            </rect>
+            <rect x="13" y="9" width="2" height="4" fill="#0891b2" stroke="none">
+                <animate attributeName="height" values="4;7;4" dur="6s" begin="1.5s" repeatCount="indefinite"/>
+                <animate attributeName="y" values="9;6;9" dur="6s" begin="1.5s" repeatCount="indefinite"/>
+            </rect>
+            <rect x="17" y="6" width="2" height="7" fill="#0891b2" stroke="none">
+                <animate attributeName="height" values="7;4;7" dur="6s" repeatCount="indefinite"/>
+                <animate attributeName="y" values="6;9;6" dur="6s" repeatCount="indefinite"/>
+            </rect>
+        </g>
+        <text x="1055" y="477" text-anchor="middle" font-size="15" font-weight="bold" fill="#0891b2">React Dashboard</text>
+        <text x="1040" y="502" text-anchor="middle" font-size="12" fill="#1f2937">Real-time Monitoring</text>
+        <text x="1040" y="520" text-anchor="middle" font-size="12" fill="#1f2937">Anomaly Visualization</text>
+        <text x="1040" y="538" text-anchor="middle" font-size="12" fill="#1f2937">Control Logs</text>
+        <text x="1040" y="556" text-anchor="middle" font-size="12" fill="#1f2937">Admin Panel</text>
+    </g>
+
+    <line x1="880" y1="510" x2="930" y2="510" stroke="#0891b2" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <circle r="5" fill="url(#dataDot)"><animateMotion dur="6s" repeatCount="indefinite" path="M 880 510 L 930 510"/></circle>
+
+    <rect x="1180" y="440" width="280" height="130" fill="rgba(30, 64, 175, 0.04)" stroke="rgba(30, 64, 175, 0.35)" stroke-width="1.5" rx="8"/>
+    <text x="1200" y="468" font-size="14" font-weight="bold" fill="#0891b2">☁ Components</text>
+    <text x="1200" y="489" font-size="13" fill="#1f2937">• Node.js + Express Backend</text>
+    <text x="1200" y="508" font-size="13" fill="#1f2937">• PostgreSQL Database</text>
+    <text x="1200" y="527" font-size="13" fill="#1f2937">• REST API Endpoints</text>
+    <text x="1200" y="546" font-size="13" fill="#1f2937">• React Visualization Dashboard</text>
+    <text x="1200" y="565" font-size="13" fill="#1f2937">• Admin / Control Panel</text>
+
+    <!-- LAYER 4 -->
+    <rect x="20" y="610" width="1460" height="200" fill="rgba(109, 40, 217, 0.05)" stroke="rgba(109, 40, 217, 0.3)" stroke-width="1" rx="10"/>
+    <rect x="40" y="640" width="220" height="140" fill="rgba(109, 40, 217, 0.1)" stroke="#6d28d9" stroke-width="2" rx="8"/>
+    <text x="60" y="668" font-size="13" font-weight="bold" fill="#5b21b6" letter-spacing="2">LAYER 04</text>
+    <text x="60" y="700" font-size="22" font-weight="bold" fill="#6d28d9">ML OPERATIONS</text>
+    <text x="60" y="726" font-size="13" fill="#1f2937">Anomaly Detection,</text>
+    <text x="60" y="743" font-size="13" fill="#1f2937">Forecasting</text>
+    <text x="60" y="760" font-size="13" fill="#1f2937">&amp; Optimization</text>
+
+    <g class="node">
+        <rect x="290" y="640" width="220" height="140" fill="rgba(109, 40, 217, 0.06)" stroke="#6d28d9" stroke-width="2" rx="8" class="pulse"/>
+        <g transform="translate(310, 658)" stroke="#6d28d9" stroke-width="1.8" fill="none" stroke-linecap="round">
+            <circle cx="10" cy="10" r="6"/>
+            <line x1="14.5" y1="14.5" x2="20" y2="20"/>
+            <circle cx="10" cy="10" r="2" fill="#b91c1c" stroke="none"><animate attributeName="r" values="1;3;1" dur="4.5s" repeatCount="indefinite"/></circle>
+        </g>
+        <text x="415" y="672" text-anchor="middle" font-size="15" font-weight="bold" fill="#6d28d9">Anomaly Detection</text>
+        <text x="400" y="700" text-anchor="middle" font-size="12" fill="#1f2937">Regression Models</text>
+        <text x="400" y="722" text-anchor="middle" font-size="12" fill="#1f2937">Early Warning System</text>
+        <text x="400" y="744" text-anchor="middle" font-size="12" fill="#1f2937">TensorFlow | PyTorch</text>
+    </g>
+
+    <g class="node">
+        <rect x="540" y="640" width="220" height="140" fill="rgba(109, 40, 217, 0.06)" stroke="#6d28d9" stroke-width="2" rx="8" class="pulse"/>
+        <g transform="translate(560, 658)" stroke="#6d28d9" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="2,18 7,12 11,15 16,7 21,3"/>
+            <circle cx="2" cy="18" r="1.5" fill="#6d28d9" stroke="none"/>
+            <circle cx="7" cy="12" r="1.5" fill="#6d28d9" stroke="none"/>
+            <circle cx="11" cy="15" r="1.5" fill="#6d28d9" stroke="none"/>
+            <circle cx="16" cy="7" r="1.5" fill="#6d28d9" stroke="none"/>
+            <circle cx="21" cy="3" r="2" fill="#6d28d9" stroke="none"><animate attributeName="r" values="1.5;3;1.5" dur="5.4s" repeatCount="indefinite"/></circle>
+        </g>
+        <text x="665" y="672" text-anchor="middle" font-size="15" font-weight="bold" fill="#6d28d9">Predictive Analysis</text>
+        <text x="650" y="700" text-anchor="middle" font-size="12" fill="#1f2937">Load Forecasting</text>
+        <text x="650" y="722" text-anchor="middle" font-size="12" fill="#1f2937">Deep Learning Models</text>
+        <text x="650" y="744" text-anchor="middle" font-size="12" fill="#1f2937">Stacked Architecture</text>
+    </g>
+
+    <g class="node">
+        <rect x="790" y="640" width="220" height="140" fill="rgba(109, 40, 217, 0.06)" stroke="#6d28d9" stroke-width="2" rx="8" class="pulse"/>
+        <g transform="translate(810, 658)" stroke="#6d28d9" stroke-width="1.5" fill="none">
+            <circle cx="3" cy="4" r="2" fill="#6d28d9"/>
+            <circle cx="3" cy="12" r="2" fill="#6d28d9"/>
+            <circle cx="3" cy="20" r="2" fill="#6d28d9"/>
+            <circle cx="13" cy="8" r="2" fill="#6d28d9"/>
+            <circle cx="13" cy="16" r="2" fill="#6d28d9"/>
+            <circle cx="22" cy="12" r="2" fill="#6d28d9"/>
+            <line x1="3" y1="4" x2="13" y2="8" opacity="0.6"/>
+            <line x1="3" y1="4" x2="13" y2="16" opacity="0.6"/>
+            <line x1="3" y1="12" x2="13" y2="8" opacity="0.6"/>
+            <line x1="3" y1="12" x2="13" y2="16" opacity="0.6"/>
+            <line x1="3" y1="20" x2="13" y2="8" opacity="0.6"/>
+            <line x1="3" y1="20" x2="13" y2="16" opacity="0.6"/>
+            <line x1="13" y1="8" x2="22" y2="12" opacity="0.6"/>
+            <line x1="13" y1="16" x2="22" y2="12" opacity="0.6"/>
+            <animate attributeName="opacity" values="0.6;1;0.6" dur="6s" repeatCount="indefinite"/>
+        </g>
+        <text x="915" y="672" text-anchor="middle" font-size="15" font-weight="bold" fill="#6d28d9">Optimization</text>
+        <text x="900" y="700" text-anchor="middle" font-size="12" fill="#1f2937">Deep Reinforcement</text>
+        <text x="900" y="722" text-anchor="middle" font-size="12" fill="#1f2937">Learning (DRL)</text>
+        <text x="900" y="744" text-anchor="middle" font-size="12" fill="#1f2937">LLM Integration</text>
+    </g>
+
+    <rect x="1180" y="640" width="280" height="140" fill="rgba(109, 40, 217, 0.04)" stroke="rgba(109, 40, 217, 0.35)" stroke-width="1.5" rx="8"/>
+    <text x="1200" y="668" font-size="14" font-weight="bold" fill="#6d28d9">🧠 Components</text>
+    <text x="1200" y="690" font-size="13" fill="#1f2937">• Anomaly Detection Models</text>
+    <text x="1200" y="709" font-size="13" fill="#1f2937">• Load Forecasting (Deep Learning)</text>
+    <text x="1200" y="728" font-size="13" fill="#1f2937">• Deep Reinforcement Learning</text>
+    <text x="1200" y="747" font-size="13" fill="#1f2937">• LLM-Assisted Decision Making</text>
+    <text x="1200" y="766" font-size="13" fill="#1f2937">• TensorFlow / PyTorch Stack</text>
+
+    <!-- LAYER 5 -->
+    <rect x="20" y="830" width="1460" height="155" fill="rgba(185, 28, 28, 0.05)" stroke="rgba(185, 28, 28, 0.3)" stroke-width="1" rx="10"/>
+    <rect x="40" y="855" width="220" height="105" fill="rgba(185, 28, 28, 0.1)" stroke="#b91c1c" stroke-width="2" rx="8"/>
+    <text x="60" y="883" font-size="13" font-weight="bold" fill="#7f1d1d" letter-spacing="2">LAYER 05</text>
+    <text x="60" y="915" font-size="22" font-weight="bold" fill="#b91c1c">CONTROL</text>
+    <text x="60" y="939" font-size="22" font-weight="bold" fill="#b91c1c">DISPATCH</text>
+    <text x="60" y="956" font-size="13" fill="#1f2937">Actuator Commands</text>
+
+    <g class="node">
+        <rect x="500" y="860" width="450" height="100" fill="rgba(185, 28, 28, 0.08)" stroke="#b91c1c" stroke-width="3" rx="8" class="pulse"/>
+        <g transform="translate(525, 893)" stroke="#b91c1c" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M 2 12 L 22 2 L 18 22 L 12 14 Z"/>
+            <line x1="12" y1="14" x2="22" y2="2"/>
+        </g>
+        <text x="735" y="895" text-anchor="middle" font-size="16" font-weight="bold" fill="#0891b2">Control Signal Dispatch</text>
+        <text x="725" y="921" text-anchor="middle" font-size="13" fill="#1f2937">MQTT | Modbus Protocols</text>
+        <text x="725" y="943" text-anchor="middle" font-size="13" fill="#1f2937">Feedback to ISC Units</text>
+    </g>
+
+    <rect x="1180" y="855" width="280" height="105" fill="rgba(185, 28, 28, 0.04)" stroke="rgba(185, 28, 28, 0.35)" stroke-width="1.5" rx="8"/>
+    <text x="1200" y="883" font-size="14" font-weight="bold" fill="#b91c1c">📤 Components</text>
+    <text x="1200" y="904" font-size="13" fill="#1f2937">• Command Encoder</text>
+    <text x="1200" y="923" font-size="13" fill="#1f2937">• MQTT / Modbus Dispatcher</text>
+    <text x="1200" y="942" font-size="13" fill="#1f2937">• Closed-Loop Feedback</text>
+    <text x="1200" y="961" font-size="13" fill="#1f2937">• Actuator Commands → ISC</text>
+
+    <!-- INTER-LAYER FLOW ARROWS -->
+    <line x1="730" y1="200" x2="730" y2="273" stroke="#0891b2" stroke-width="2.5" marker-end="url(#arrowhead)"/>
+    <circle r="5" fill="url(#dataDot)"><animateMotion dur="5.4s" repeatCount="indefinite" path="M 730 200 L 730 273"/></circle>
+
+    <line x1="730" y1="375" x2="730" y2="443" stroke="#0891b2" stroke-width="2.5" marker-end="url(#arrowhead)"/>
+    <circle r="5" fill="url(#dataDot)"><animateMotion dur="5.4s" repeatCount="indefinite" path="M 730 375 L 730 443"/></circle>
+
+    <path d="M 600 570 C 600 590, 400 605, 400 625 V 638" stroke="#0891b2" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+    <line x1="650" y1="570" x2="650" y2="638" stroke="#0891b2" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <path d="M 720 570 C 720 590, 900 605, 900 625 V 638" stroke="#0891b2" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+    <circle r="5" fill="url(#dataDot)"><animateMotion dur="6.6s" repeatCount="indefinite" path="M 600 570 C 600 590, 400 605, 400 625 L 400 638"/></circle>
+    <circle r="5" fill="url(#dataDot)"><animateMotion dur="6.6s" begin="2.2s" repeatCount="indefinite" path="M 650 570 L 650 638"/></circle>
+    <circle r="5" fill="url(#dataDot)"><animateMotion dur="6.6s" begin="4.4s" repeatCount="indefinite" path="M 720 570 C 720 590, 900 605, 900 625 L 900 638"/></circle>
+
+    <path d="M 400 780 C 400 810, 600 825, 600 845 V 858" stroke="#b91c1c" stroke-width="2" fill="none" marker-end="url(#arrowhead-red)"/>
+    <line x1="650" y1="780" x2="650" y2="858" stroke="#b91c1c" stroke-width="2" marker-end="url(#arrowhead-red)"/>
+    <path d="M 900 780 C 900 810, 800 825, 800 845 V 858" stroke="#b91c1c" stroke-width="2" fill="none" marker-end="url(#arrowhead-red)"/>
+    <circle r="5" fill="url(#ctrlDot)"><animateMotion dur="6s" repeatCount="indefinite" path="M 400 780 C 400 810, 600 825, 600 845 L 600 858"/></circle>
+    <circle r="5" fill="url(#ctrlDot)"><animateMotion dur="6s" begin="2s" repeatCount="indefinite" path="M 650 780 L 650 858"/></circle>
+    <circle r="5" fill="url(#ctrlDot)"><animateMotion dur="6s" begin="4s" repeatCount="indefinite" path="M 900 780 C 900 810, 800 825, 800 845 L 800 858"/></circle>
+
+    <!-- FEEDBACK LOOP -->
+    <path d="M 500 910 L 320 910 Q 295 910 295 890 L 295 150 Q 295 130 320 130 L 445 130"
+          stroke="#b91c1c" stroke-width="2" fill="none" stroke-dasharray="6,4"
+          marker-end="url(#arrowhead-red)" class="flow-line"/>
+    <text x="305" y="540" font-size="13" fill="#b91c1c" font-style="italic" font-weight="bold">Feedback Loop</text>
+    <text x="305" y="560" font-size="13" fill="#b91c1c" font-style="italic" font-weight="bold">to ISC Units</text>
+
+    <!-- LEGEND -->
+    <rect x="40" y="1010" width="500" height="55" fill="rgba(8, 145, 178, 0.06)" stroke="rgba(8, 145, 178, 0.35)" stroke-width="1" rx="6"/>
+    <text x="60" y="1033" font-size="15" font-weight="bold" fill="#0891b2">Legend</text>
+    <line x1="60" y1="1052" x2="100" y2="1052" stroke="#0891b2" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <text x="110" y="1057" font-size="13" fill="#1f2937">Data Flow</text>
+    <line x1="220" y1="1052" x2="260" y2="1052" stroke="#b91c1c" stroke-width="2" marker-end="url(#arrowhead-red)"/>
+    <text x="270" y="1057" font-size="13" fill="#1f2937">Control Flow</text>
+    <line x1="380" y1="1052" x2="420" y2="1052" stroke="#b91c1c" stroke-width="2" stroke-dasharray="4,3"/>
+    <text x="430" y="1057" font-size="13" fill="#1f2937">Feedback Loop</text>
+</svg>
+</div>
+</body>
+</html>
