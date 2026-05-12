@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ERIS: Energy Resilient Integrated System — Live Simulation</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#e8f4ff;font-family:'Barlow Condensed',sans-serif;overflow:hidden;height:100vh;display:flex;flex-direction:column;}
+header{height:52px;background:#1a3a5a;display:flex;align-items:center;gap:12px;padding:0 20px;flex-shrink:0;}
+.ttl{font-size:13px;letter-spacing:1px;color:#7ad4ff;font-weight:700;line-height:1.3;}
+.ttl span{display:block;font-size:9px;color:#a0c4e0;letter-spacing:.5px;font-weight:400;margin-top:1px;}
+.bdg{font-size:10px;padding:2px 10px;border-radius:2px;}
+.b1{background:#0a1828;color:#7ad4ff;border:1px solid #7ad4ff;}
+.b2{background:#0a2010;color:#40d090;border:1px solid #40d090;}
+.b3{background:#281004;color:#ffb050;border:1px solid #ffb050;}
+.sts{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:11px;color:#40d090;}
+.sts::before{content:'';width:8px;height:8px;border-radius:50%;background:#40d090;animation:bk 2s infinite;}
+.sts.fail{color:#ff6040;}
+.sts.fail::before{background:#ff6040;}
+@keyframes bk{0%,100%{opacity:1}50%{opacity:.2}}
+#main{flex:1;display:flex;overflow:hidden;}
+#left{flex:1;overflow:auto;display:flex;flex-direction:column;padding:10px;gap:8px;min-width:0;}
+#resizer{width:6px;background:#a8c0d8;cursor:ew-resize;flex-shrink:0;position:relative;transition:background .15s;}
+#resizer:hover,#resizer.active{background:#4a9ad4;}
+#resizer::before{content:'⋮⋮';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#4a6a8a;font-size:14px;letter-spacing:-2px;pointer-events:none;font-weight:700;}
+#resizer:hover::before,#resizer.active::before{color:#fff;}
+#right{width:640px;min-width:480px;max-width:900px;flex-shrink:0;background:#d8e8f5;border-left:1px solid #a8c0d8;display:flex;flex-direction:column;overflow:hidden;}
+body.resizing{cursor:ew-resize;user-select:none;}
+body.resizing iframe,body.resizing #left,body.resizing #right{pointer-events:none;}
+#svgwrap{flex:1;display:flex;justify-content:center;align-items:flex-start;min-height:0;}
+#svgwrap svg{max-width:100%;height:auto;}
+footer{height:30px;background:#1a3a5a;display:flex;align-items:center;gap:14px;padding:0 16px;font-size:10px;color:#7ad4ff;flex-shrink:0;}
+.lg{display:flex;align-items:center;gap:4px;}
+.ld{width:14px;height:4px;border-radius:1px;}
+@keyframes busf{0%{stroke-dashoffset:40}100%{stroke-dashoffset:0}}
+.ab1{stroke-dasharray:14 6;animation:busf 1.2s linear infinite;}
+.ab2{stroke-dasharray:12 8;animation:busf 1.6s linear infinite;}
+.ab3{stroke-dasharray:14 6;animation:busf 1.4s linear infinite;}
+.abr{stroke-dasharray:10 6;animation:busf 1.8s linear infinite;}
+@keyframes ss{0%,100%{opacity:1}50%{opacity:.6}}
+.ss{animation:ss 2s ease-in-out infinite;}
+.isolated{opacity:.15;filter:grayscale(1);transition:opacity .6s, filter .6s;}
+.isolated-stroke{stroke:#b04020 !important;stroke-dasharray:6 4 !important;}
+@keyframes fault{0%,100%{opacity:1}50%{opacity:.3}}
+.fault-flash{animation:fault .5s ease-in-out infinite;}
+.flow-particle{fill:#40d090;}
+.flow-grid{fill:#4a9ad4;}
+.flow-load{fill:#ff7040;}
+.panel{background:#fff;border:1px solid #b0c8dc;border-radius:6px;padding:7px 9px;margin:5px 6px 0 6px;flex-shrink:0;}
+.panel:last-child{margin-bottom:6px;}
+.panel.flex{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:0;flex-shrink:0;align-items:stretch;}
+.row2 .panel{margin-left:6px;margin-right:6px;display:flex;flex-direction:column;overflow:hidden;min-height:0;}
+.row2 .panel:first-child{margin-right:3px;}
+.row2 .panel:last-child{margin-left:3px;}
+.row2 .mtr-stk{grid-template-columns:1fr;}
+.row2 .evt-wrap{flex:1;position:relative;min-height:0;}
+.row2 .evt{position:absolute;inset:0;max-height:none;overflow-y:auto;}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;flex-shrink:0;}
+.row3 .panel{margin:5px 3px 0 3px;}
+.row3 .panel:first-child{margin-left:6px;}
+.row3 .panel:last-child{margin-right:6px;}
+.row3 .mtr-stk{grid-template-columns:1fr;}
+.row3 .evt{max-height:none;height:calc(100% - 28px);}
+.panel h3{font-size:11px;color:#1a4a8a;font-weight:700;letter-spacing:1px;margin-bottom:5px;border-bottom:1px solid #d0e0ec;padding-bottom:3px;}
+.ctr{display:flex;gap:5px;align-items:center;margin:4px 0;}
+.ctr button{flex:1;padding:5px 0;font-family:inherit;font-size:11px;font-weight:700;letter-spacing:1px;background:#1a4a8a;color:#fff;border:none;border-radius:4px;cursor:pointer;transition:background .2s;}
+.ctr button:hover{background:#2a6aaa;}
+.ctr button.sec{background:#7a9ab0;}
+.ctr button.sec:hover{background:#8aaabf;}
+.ctr button.warn{background:#c03020;}
+.ctr input[type=range]{flex:1;}
+.spd{display:flex;align-items:center;gap:6px;font-size:11px;color:#2a5a7a;}
+.spd select{font-family:inherit;font-size:11px;padding:3px 6px;border:1px solid #a0b8cc;border-radius:3px;background:#fff;}
+.tsbox{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0d1e30;color:#7ad4ff;padding:7px 12px;border-radius:6px;margin-top:5px;border:1.5px solid #2a5a8a;}
+.tsbox .tslbl{font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:2px;color:#7ad4ff;flex-shrink:0;}
+.tsbox .tsval{text-align:right;line-height:1.1;}
+.tsbox .tsval #tsMain{font-size:12px;font-weight:700;letter-spacing:1px;color:#c8e8ff;}
+.tsbox .sub{font-size:9px;color:#8ab4d4;margin-top:2px;font-weight:400;letter-spacing:.5px;}
+.cs-box{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f0f6fc;border:1.5px solid #7aa8d4;border-radius:6px;padding:8px 12px;margin-top:4px;box-shadow:0 1px 2px rgba(26,74,138,.08);}
+.cs-title{font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700;letter-spacing:2px;color:#1a4a8a;}
+.cs-sel{font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;letter-spacing:1px;padding:5px 10px;border:1.5px solid #7aa8d4;border-radius:4px;background:#fff;color:#1a4a8a;cursor:pointer;min-width:88px;}
+.cs-sel:focus{outline:none;border-color:#1a4a8a;box-shadow:0 0 0 2px rgba(26,74,138,.2);}
+.mtr{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:5px;}
+.mtr .cell{background:#f0f6fc;border:1px solid #c8dcec;border-radius:4px;padding:4px 7px;}
+.mtr .lbl{font-size:9px;color:#5a7a92;letter-spacing:1px;font-weight:600;}
+.mtr .val{font-size:13px;color:#1a4a8a;font-weight:700;margin-top:0;font-family:'Barlow Condensed',monospace;}
+.mtr .val .u{font-size:9px;color:#6a8aaa;font-weight:400;margin-left:2px;}
+.mtr .cell.wt{background:#e8f2fc;}
+.mtr .cell.pv{background:#fff8e0;border-color:#e8c858;}
+.mtr .cell.grid{background:#e0eef8;}
+.mtr .cell.load{background:#fce0d8;border-color:#e89070;}
+.mtr .cell.ess{background:#e0f5e8;border-color:#70c090;}
+.mtr .cell.alert{background:#fcd0c0;border-color:#e04020;}
+.mtr .cell.alert .val{color:#a02010;}
+.socbar{height:8px;background:#d8e8f0;border-radius:4px;overflow:hidden;margin-top:4px;position:relative;}
+.socbar .f{height:100%;background:linear-gradient(90deg,#2a8a50,#50c080);transition:width .3s;}
+.socbar.low .f{background:linear-gradient(90deg,#c03020,#e06040);}
+.socbar.med .f{background:linear-gradient(90deg,#e0a020,#f0c040);}
+.chart{margin-top:4px;background:#fbfdff;border:1px solid #d0e0ec;border-radius:4px;padding:4px 6px;display:flex;flex-direction:column;min-height:0;}
+.chart svg{width:100%;flex:1;min-height:40px;display:block;}
+.chart .lbl{font-size:9px;color:#5a7a92;letter-spacing:1px;font-weight:600;margin-bottom:1px;flex-shrink:0;}
+.charts-wrap{display:flex;flex-direction:column;gap:0;}
+.panel.ts{flex:1;min-height:240px;display:flex;flex-direction:column;overflow:hidden;}
+.panel.ts h3{flex-shrink:0;}
+.ts-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:0;}
+.ts-body .chart{flex:1;min-height:0;}
+.slider-row{display:flex;align-items:center;gap:6px;font-size:10px;color:#5a7a92;margin-top:4px;}
+.slider-row > span:first-child{min-width:32px;font-weight:700;color:#1a4a8a;font-family:'Barlow Condensed',monospace;text-align:right;flex-shrink:0;}
+.slider-row input[type=range]{flex:1;min-width:40px;}
+.slider-row .spd-inline{min-width:auto;font-weight:600;color:#2a5a7a;letter-spacing:1px;flex-shrink:0;text-align:left;}
+.slider-row select{font-family:inherit;font-size:10px;padding:2px 4px;border:1px solid #a0b8cc;border-radius:3px;background:#fff;flex-shrink:0;}
+.evt{max-height:260px;overflow-y:auto;font-size:10px;color:#2a5a7a;line-height:1.4;background:#f5f9fc;border:1px solid #d0e0ec;border-radius:4px;padding:5px 6px;}
+.evt .e{padding:2px 0;border-bottom:1px dashed #e0e8f0;}
+.evt .e:last-child{border-bottom:none;}
+.evt .e.warn{color:#a02010;font-weight:700;}
+.evt .e.ok{color:#2a7a40;}
+.evt .ts{color:#7a92aa;font-size:9px;}
+@keyframes flowdash{to{stroke-dashoffset:-20;}}
+.flow-active{stroke-dasharray:6 3 !important;animation:flowdash 1s linear infinite;}
+.flow-reverse{stroke-dasharray:6 3 !important;animation:flowdash 1s linear infinite reverse;}
+.dim{opacity:.3;transition:opacity .4s;}
+.grid-fault-banner{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#c03020;color:#fff;padding:6px 16px;border-radius:4px;font-size:12px;font-weight:700;letter-spacing:2px;animation:fault .6s ease-in-out infinite;z-index:10;display:none;box-shadow:0 4px 12px rgba(192,48,32,.5);}
+.grid-fault-banner.show{display:block;}
+.lightning{position:absolute;font-size:16px;animation:fault .3s infinite;}
+#tip{position:fixed;display:none;z-index:999;background:#0d1e30;border:1px solid #4a9ad4;border-radius:6px;padding:10px 14px;font-family:'Barlow Condensed',sans-serif;font-size:12px;color:#c8e8ff;pointer-events:none;min-width:220px;max-width:300px;line-height:1.7;box-shadow:0 4px 16px rgba(0,0,0,.4);}
+#tip .th{color:#7ad4ff;font-size:14px;font-weight:700;border-bottom:1px solid #2a5a8a;padding-bottom:4px;margin-bottom:6px;}
+#tip .row{display:flex;gap:6px;}
+#tip .lbl{color:#80a8c8;min-width:90px;}
+#tip .val{color:#e8f4ff;font-weight:600;}
+.tip-target{cursor:pointer;}
+.tip-target:hover rect,.tip-target:hover ellipse,.tip-target:hover circle{filter:brightness(1.15);}
+#canvaswrap{flex:1;position:relative;display:flex;justify-content:center;overflow:auto;padding:4px;}
+</style>
+
+<style id="capture-overrides">
+/* Diagram-only view: hide chrome, give the SVG the whole window. */
+header, footer, #right, #resizer, #tip { display: none !important; }
+body { background: #e8f4ff !important; overflow: hidden !important; }
+#main { padding: 0 !important; }
+#left { padding: 0 !important; overflow: hidden !important; }
+#canvaswrap { padding: 12px 16px !important; overflow: hidden !important; }
+#sld { width: 100% !important; height: auto !important; max-width: 1400px !important; }
+.grid-fault-banner { font-size: 13px; padding: 6px 16px; top: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="ttl">ERIS: Energy Resilient Integrated System<span>Towards Sustainable and Resilient Power Provisioning for Cellular Base Stations</span></div>
+  <div class="bdg b1">33 / 0.4 / 11 / 0.22 kV</div>
+  <div class="bdg b2">PSS/E SLD</div>
+  <div class="bdg b3">DATA LOG</div>
+  <div class="sts" id="sysSts">SYSTEM ENERGISED</div>
+</header>
+<div id="main">
+<div id="left">
+<div id="canvaswrap">
+<div class="grid-fault-banner" id="faultBanner">⚡ GRID FAILURE · BUS-1 ISOLATED · ISLAND MODE ACTIVE ⚡</div>
+<svg id="sld" viewBox="0 0 1200 740" width="1200" xmlns="http://www.w3.org/2000/svg">
+
+<!-- ===== GRID ===== -->
+<g id="grpGrid" data-tip="grid" class="tip-target"><rect x="472" y="6" width="176" height="26" rx="13" fill="#d4eeff" stroke="#4a9ad4" stroke-width="2"/>
+<text x="560" y="23" text-anchor="middle" font-family="Barlow Condensed" font-size="14" font-weight="700" fill="#1a5a9a">Grid Power Supply</text></g>
+<line id="ln-gridFeed" x1="560" y1="32" x2="560" y2="88" stroke="#4a9ad4" stroke-width="3"/>
+<circle cx="560" cy="88" r="5" fill="#4a9ad4"/>
+
+<!-- ===== BUS-1  33kV ===== -->
+<g id="grpBus1" data-tip="bus1" class="tip-target">
+<rect x="60" y="78" width="1080" height="32" rx="11" fill="#d4eeff" stroke="#4a9ad4" stroke-width="2.5"/>
+<rect x="60" y="78" width="1080" height="32" rx="11" fill="none" stroke="#7ad4ff" stroke-width="1.5" class="ab1" opacity=".7"/>
+<text x="76" y="92" font-family="Barlow Condensed" font-size="13" font-weight="700" fill="#1a4a8a">BUS-1  33kV</text>
+<text x="76" y="107" font-family="Barlow Condensed" font-size="11" fill="#2a6aaa">Grid</text>
+<circle cx="140" cy="94" r="5" fill="#4a9ad4"/>
+<circle cx="560" cy="94" r="5" fill="#4a9ad4"/>
+</g>
+
+<g id="cbGrid">
+  <rect x="550" y="55" width="20" height="14" fill="#fff" stroke="#2a6aaa" stroke-width="2" rx="2"/>
+  <line id="cbLine" x1="553" y1="62" x2="567" y2="62" stroke="#2a6aaa" stroke-width="2.5"/>
+  <text x="580" y="66" font-family="Barlow Condensed" font-size="9" fill="#2a6aaa" font-weight="700">CB-1</text>
+</g>
+
+<line id="ln-left1" x1="140" y1="110" x2="140" y2="252" stroke="#4a9ad4" stroke-width="3"/>
+<g id="grpTrGrid" data-tip="tr-grid" class="tip-target">
+<circle cx="140" cy="252" r="14" fill="#eef6ff" stroke="#4a9ad4" stroke-width="2.5"/>
+<circle cx="140" cy="276" r="14" fill="#eef6ff" stroke="#4a9ad4" stroke-width="2.5"/>
+<text x="160" y="268" font-family="Barlow Condensed" font-size="11" font-weight="700" fill="#2a6aaa">33/11kV</text></g>
+<line id="ln-left2" x1="140" y1="290" x2="140" y2="428" stroke="#4a9ad4" stroke-width="3"/>
+<g id="cbBus3">
+  <rect x="130" y="375" width="20" height="14" fill="#fff" stroke="#2a6aaa" stroke-width="2" rx="2"/>
+  <line id="cb2Line" x1="133" y1="382" x2="147" y2="382" stroke="#2a6aaa" stroke-width="2.5"/>
+  <text x="160" y="386" font-family="Barlow Condensed" font-size="9" fill="#2a6aaa" font-weight="700">CB-2</text>
+</g>
+
+<line id="ln-cen1" x1="560" y1="110" x2="560" y2="238" stroke="#4a9ad4" stroke-width="3"/>
+<g id="grpTrMain" data-tip="tr-main" class="tip-target">
+<circle cx="560" cy="252" r="14" fill="#eef6ff" stroke="#4a9ad4" stroke-width="2.5"/>
+<circle cx="560" cy="276" r="14" fill="#eefff6" stroke="#2a8a50" stroke-width="2.5"/>
+<text x="578" y="268" font-family="Barlow Condensed" font-size="11" font-weight="700" fill="#2a6aaa">33/0.4kV</text></g>
+<line id="ln-cen2" x1="560" y1="290" x2="560" y2="312" stroke="#2a8a50" stroke-width="3"/>
+
+<g id="grpWT" data-tip="wt" class="tip-target"><rect x="260" y="158" width="60" height="34" rx="6" fill="#d4eeff" stroke="#4a9ad4" stroke-width="2.5"/>
+<text x="290" y="180" text-anchor="middle" font-family="Barlow Condensed" font-size="13" font-weight="700" fill="#1a4a8a">WT</text></g>
+<line id="ln-wt-ctrl" x1="320" y1="175" x2="398" y2="175" stroke="#2a8a50" stroke-width="2.5"/>
+<circle data-tip="ctrl-wt" cx="420" cy="175" r="22" fill="#eef6ff" stroke="#4a9ad4" stroke-width="2"/>
+<g id="wtGear">
+  <circle cx="420" cy="175" r="10" fill="none" stroke="#6a9ad4" stroke-width="2.5"/>
+  <circle cx="420" cy="175" r="4" fill="#6a9ad4"/>
+  <rect x="417" y="162" width="5" height="5" rx="1" fill="#6a9ad4"/>
+  <rect x="417" y="183" width="5" height="5" rx="1" fill="#6a9ad4"/>
+  <rect x="407" y="172" width="5" height="5" rx="1" fill="#6a9ad4"/>
+  <rect x="428" y="172" width="5" height="5" rx="1" fill="#6a9ad4"/>
+  <animateTransform attributeName="transform" attributeType="XML" type="rotate" from="0 420 175" to="360 420 175" dur="4s" repeatCount="indefinite"/>
+</g>
+<text x="420" y="143" text-anchor="middle" font-family="Barlow Condensed" font-size="11" fill="#2a6aaa">WT Controller</text>
+<line id="ln-ctrl-bpsWT" x1="442" y1="175" x2="470" y2="175" stroke="#2a8a50" stroke-width="2.5"/>
+<g id="grpEssWT" data-tip="ess-wt" class="tip-target"><rect x="470" y="158" width="56" height="34" rx="6" fill="#d4eeff" stroke="#4a9ad4" stroke-width="2.5"/>
+<text x="498" y="180" text-anchor="middle" font-family="Barlow Condensed" font-size="12" font-weight="700" fill="#1a4a8a">BPS</text></g>
+<line id="ln-ctrlWT-inv" x1="420" y1="197" x2="420" y2="238" stroke="#2a8a50" stroke-width="3"/>
+<g id="grpInvWT" data-tip="inv-wt" class="tip-target"><circle cx="420" cy="264" r="26" fill="#d4f0e8" stroke="#2a8a50" stroke-width="2.5"/>
+<text x="420" y="270" text-anchor="middle" font-family="Barlow Condensed" font-size="14" font-weight="700" fill="#1a5a30">INV</text></g>
+<line id="ln-wt-bus2" x1="420" y1="290" x2="420" y2="312" stroke="#2a8a50" stroke-width="3"/>
+
+<g id="grpEssPV" data-tip="ess-pv" class="tip-target"><rect x="594" y="158" width="56" height="34" rx="6" fill="#d4eeff" stroke="#4a9ad4" stroke-width="2.5"/>
+<text x="622" y="180" text-anchor="middle" font-family="Barlow Condensed" font-size="12" font-weight="700" fill="#1a4a8a">BPS</text></g>
+<line id="ln-bpsPV-ctrl" x1="650" y1="175" x2="678" y2="175" stroke="#2a8a50" stroke-width="2.5"/>
+<circle data-tip="ctrl-pv" cx="700" cy="175" r="22" fill="#eef6ff" stroke="#4a9ad4" stroke-width="2"/>
+<g id="pvGear">
+  <circle cx="700" cy="175" r="10" fill="none" stroke="#6a9ad4" stroke-width="2.5"/>
+  <circle cx="700" cy="175" r="4" fill="#6a9ad4"/>
+  <rect x="697" y="162" width="5" height="5" rx="1" fill="#6a9ad4"/>
+  <rect x="697" y="183" width="5" height="5" rx="1" fill="#6a9ad4"/>
+  <rect x="687" y="172" width="5" height="5" rx="1" fill="#6a9ad4"/>
+  <rect x="708" y="172" width="5" height="5" rx="1" fill="#6a9ad4"/>
+  <animateTransform attributeName="transform" attributeType="XML" type="rotate" from="0 700 175" to="360 700 175" dur="4s" repeatCount="indefinite"/>
+</g>
+<text x="700" y="143" text-anchor="middle" font-family="Barlow Condensed" font-size="11" fill="#2a6aaa">PV Controller</text>
+<line id="ln-ctrl-pv" x1="722" y1="175" x2="810" y2="175" stroke="#2a8a50" stroke-width="2.5"/>
+<g id="grpPV" data-tip="pv" class="tip-target"><rect x="810" y="158" width="60" height="34" rx="6" fill="#d4eeff" stroke="#4a9ad4" stroke-width="2.5"/>
+<text x="840" y="180" text-anchor="middle" font-family="Barlow Condensed" font-size="13" font-weight="700" fill="#1a4a8a">PV</text></g>
+<line id="ln-ctrlPV-inv" x1="700" y1="197" x2="700" y2="238" stroke="#2a8a50" stroke-width="3"/>
+<g id="grpInvPV" data-tip="inv-pv" class="tip-target"><circle cx="700" cy="264" r="26" fill="#d4f0e8" stroke="#2a8a50" stroke-width="2.5"/>
+<text x="700" y="270" text-anchor="middle" font-family="Barlow Condensed" font-size="14" font-weight="700" fill="#1a5a30">INV</text></g>
+<line id="ln-pv-bus2" x1="700" y1="290" x2="700" y2="312" stroke="#2a8a50" stroke-width="3"/>
+
+<g id="grpBus2" data-tip="bus2" class="tip-target">
+<rect x="310" y="312" width="510" height="32" rx="11" fill="#c8f0d8" stroke="#2a8a50" stroke-width="2.5"/>
+<rect x="310" y="312" width="510" height="32" rx="11" fill="none" stroke="#50d080" stroke-width="1.5" class="ab2" opacity=".8"/>
+<text x="326" y="326" font-family="Barlow Condensed" font-size="13" font-weight="700" fill="#1a5a30">BUS-2  0.4kV</text>
+<text x="326" y="341" font-family="Barlow Condensed" font-size="11" fill="#2a7a40">Sustainable</text>
+<circle cx="420" cy="328" r="5" fill="#2a8a50"/>
+<circle cx="560" cy="328" r="5" fill="#2a8a50"/>
+<circle cx="700" cy="328" r="5" fill="#2a8a50"/>
+</g>
+
+<g id="grpTrUp" data-tip="tr-up" class="tip-target">
+<line id="ln-trup1" x1="560" y1="344" x2="560" y2="358" stroke="#2a8a50" stroke-width="3"/>
+<circle cx="560" cy="371" r="14" fill="#eefff6" stroke="#2a8a50" stroke-width="2.5"/>
+<circle cx="560" cy="393" r="14" fill="#eef6ff" stroke="#4a9ad4" stroke-width="2.5"/>
+<text x="578" y="384" font-family="Barlow Condensed" font-size="11" font-weight="700" fill="#2a7a40">0.4/11kV</text></g>
+<line id="ln-trup2" x1="560" y1="407" x2="560" y2="428" stroke="#4a9ad4" stroke-width="3"/>
+
+<g id="grpBus3" data-tip="bus3" class="tip-target">
+<rect x="60" y="428" width="1080" height="32" rx="11" fill="#fff4d0" stroke="#c89020" stroke-width="2.5"/>
+<rect x="60" y="428" width="1080" height="32" rx="11" fill="none" stroke="#f0c850" stroke-width="1.5" class="ab3" opacity=".8"/>
+<text x="76" y="442" font-family="Barlow Condensed" font-size="13" font-weight="700" fill="#7a4a10">BUS-3  11kV</text>
+<text x="76" y="457" font-family="Barlow Condensed" font-size="11" fill="#a06a20">CBS</text>
+<circle cx="140" cy="445" r="5" fill="#c89020"/>
+<circle cx="200" cy="445" r="5" fill="#c89020"/>
+<circle cx="560" cy="445" r="5" fill="#c89020"/>
+<circle cx="920" cy="445" r="5" fill="#c89020"/>
+</g>
+
+<line id="ln-bus3-mbs1" x1="200" y1="460" x2="200" y2="476" stroke="#c89020" stroke-width="3"/>
+<circle data-tip="tr-mbs" cx="200" cy="489" r="13" fill="#fff8e0" stroke="#c89020" stroke-width="2.5"/>
+<circle data-tip="tr-mbs" cx="200" cy="509" r="13" fill="#fff0f0" stroke="#e05030" stroke-width="2.5"/>
+<text x="218" y="501" font-family="Barlow Condensed" font-size="11" font-weight="700" fill="#7a4a10">11kV/220V</text>
+<line id="ln-bus3-mbs2" x1="200" y1="522" x2="200" y2="587" stroke="#e05030" stroke-width="3"/>
+<g id="cbMBS">
+  <rect x="190" y="545" width="20" height="14" fill="#fff" stroke="#c03020" stroke-width="2" rx="2"/>
+  <line id="cb4Line" x1="193" y1="552" x2="207" y2="552" stroke="#c03020" stroke-width="2.5"/>
+  <text x="220" y="556" font-family="Barlow Condensed" font-size="9" fill="#c03020" font-weight="700">CB-4</text>
+</g>
+<circle cx="200" cy="587" r="5" fill="#e05030"/>
+<circle cx="304" cy="587" r="5" fill="#c07030"/>
+<line x1="304" y1="587" x2="304" y2="557" stroke="#c07030" stroke-width="2.5"/>
+<circle data-tip="dg" cx="304" cy="541" r="18" fill="#d4a870" stroke="#8a5010" stroke-width="2.5"/>
+<text x="304" y="537" text-anchor="middle" font-family="Barlow Condensed" font-size="12" font-weight="700" fill="#4a2000">DG</text>
+<path d="M294,547 Q298,541 302,547 Q306,553 310,547 Q314,541 318,547" fill="none" stroke="#8a5010" stroke-width="2"/>
+<g data-tip="bus4" class="tip-target"><rect x="80" y="579" width="250" height="32" rx="11" fill="#ffd0c8" stroke="#e05030" stroke-width="2.5"/>
+<rect x="80" y="579" width="250" height="32" rx="11" fill="none" stroke="#c03020" stroke-width="1.8" class="abr" opacity=".9"/>
+<text x="96" y="592" font-family="Barlow Condensed" font-size="13" font-weight="700" fill="#8a1a0a">BUS-4  220V</text>
+<text x="96" y="607" font-family="Barlow Condensed" font-size="11" fill="#c03020">MBS</text></g>
+<line id="ln-bus4-mbs" x1="200" y1="611" x2="200" y2="625" stroke="#e05030" stroke-width="3" stroke-dasharray="5 3"/>
+<polygon data-tip="mbs" points="182,625 218,625 200,645" fill="#e05030"/>
+<text x="200" y="661" text-anchor="middle" font-family="Barlow Condensed" font-size="14" font-weight="700" fill="#c03020">MBS</text>
+<circle cx="200" cy="595" r="5" fill="#e05030"/>
+
+<line id="ln-bus3-sbs1" x1="560" y1="460" x2="560" y2="476" stroke="#c89020" stroke-width="3"/>
+<circle data-tip="tr-sbs" cx="560" cy="489" r="13" fill="#fff8e0" stroke="#c89020" stroke-width="2.5"/>
+<circle data-tip="tr-sbs" cx="560" cy="509" r="13" fill="#fff0f0" stroke="#e05030" stroke-width="2.5"/>
+<text x="578" y="501" font-family="Barlow Condensed" font-size="11" font-weight="700" fill="#7a4a10">11kV/220V</text>
+<line id="ln-bus3-sbs2" x1="560" y1="522" x2="560" y2="587" stroke="#e05030" stroke-width="3"/>
+<g id="cbSBS">
+  <rect x="550" y="545" width="20" height="14" fill="#fff" stroke="#c03020" stroke-width="2" rx="2"/>
+  <line id="cb5Line" x1="553" y1="552" x2="567" y2="552" stroke="#c03020" stroke-width="2.5"/>
+  <text x="580" y="556" font-family="Barlow Condensed" font-size="9" fill="#c03020" font-weight="700">CB-5</text>
+</g>
+<circle cx="560" cy="587" r="5" fill="#e05030"/>
+<g data-tip="bus5" class="tip-target"><rect x="440" y="579" width="240" height="32" rx="11" fill="#ffd0c8" stroke="#e05030" stroke-width="2.5"/>
+<rect x="440" y="579" width="240" height="32" rx="11" fill="none" stroke="#c03020" stroke-width="1.8" class="abr" opacity=".9"/>
+<text x="456" y="592" font-family="Barlow Condensed" font-size="13" font-weight="700" fill="#8a1a0a">BUS-5  220V</text>
+<text x="456" y="607" font-family="Barlow Condensed" font-size="11" fill="#c03020">SBS</text></g>
+<line id="ln-bus5-sbs" x1="560" y1="611" x2="560" y2="625" stroke="#e05030" stroke-width="3" stroke-dasharray="5 3"/>
+<polygon data-tip="sbs" points="542,625 578,625 560,645" fill="#e05030"/>
+<text x="560" y="661" text-anchor="middle" font-family="Barlow Condensed" font-size="14" font-weight="700" fill="#c03020">SBS</text>
+
+<line id="ln-bus3-scbs1" x1="920" y1="460" x2="920" y2="476" stroke="#c89020" stroke-width="3"/>
+<circle data-tip="tr-scbs" cx="920" cy="489" r="13" fill="#fff8e0" stroke="#c89020" stroke-width="2.5"/>
+<circle data-tip="tr-scbs" cx="920" cy="509" r="13" fill="#fff0f0" stroke="#e05030" stroke-width="2.5"/>
+<text x="938" y="501" font-family="Barlow Condensed" font-size="11" font-weight="700" fill="#7a4a10">11kV/220V</text>
+<line id="ln-bus3-scbs2" x1="920" y1="522" x2="920" y2="587" stroke="#e05030" stroke-width="3"/>
+<g id="cbSCBS">
+  <rect x="910" y="545" width="20" height="14" fill="#fff" stroke="#c03020" stroke-width="2" rx="2"/>
+  <line id="cb6Line" x1="913" y1="552" x2="927" y2="552" stroke="#c03020" stroke-width="2.5"/>
+  <text x="940" y="556" font-family="Barlow Condensed" font-size="9" fill="#c03020" font-weight="700">CB-6</text>
+</g>
+<circle cx="920" cy="587" r="5" fill="#e05030"/>
+<g data-tip="bus6" class="tip-target"><rect x="800" y="579" width="240" height="32" rx="11" fill="#ffd0c8" stroke="#e05030" stroke-width="2.5"/>
+<rect x="800" y="579" width="240" height="32" rx="11" fill="none" stroke="#c03020" stroke-width="1.8" class="abr" opacity=".9"/>
+<text x="816" y="592" font-family="Barlow Condensed" font-size="13" font-weight="700" fill="#8a1a0a">BUS-6  220V</text>
+<text x="816" y="607" font-family="Barlow Condensed" font-size="11" fill="#c03020">SCBS</text></g>
+<line id="ln-bus6-scbs" x1="920" y1="611" x2="920" y2="625" stroke="#e05030" stroke-width="3" stroke-dasharray="5 3"/>
+<polygon data-tip="scbs" points="902,625 938,625 920,645" fill="#e05030"/>
+<text x="920" y="661" text-anchor="middle" font-family="Barlow Condensed" font-size="14" font-weight="700" fill="#c03020">SCBS</text>
+<circle cx="560" cy="595" r="5" fill="#e05030"/>
+<circle cx="920" cy="595" r="5" fill="#e05030"/>
+
+<g id="lblGrid" transform="translate(1070,93)">
+  <rect x="0" y="-8" width="62" height="18" rx="3" fill="#0d1e30" opacity=".9"/>
+  <text x="31" y="5" text-anchor="middle" font-family="Barlow Condensed" font-size="11" font-weight="700" fill="#7ad4ff" id="lblGridTxt">0.00 kW</text>
+</g>
+<g id="lblWT" transform="translate(266,140)">
+  <rect x="0" y="-8" width="48" height="18" rx="3" fill="#0d1e30" opacity=".9"/>
+  <text x="24" y="5" text-anchor="middle" font-family="Barlow Condensed" font-size="11" font-weight="700" fill="#7ad4ff" id="lblWTTxt">0.00</text>
+</g>
+<g id="lblPV" transform="translate(816,140)">
+  <rect x="0" y="-8" width="48" height="18" rx="3" fill="#0d1e30" opacity=".9"/>
+  <text x="24" y="5" text-anchor="middle" font-family="Barlow Condensed" font-size="11" font-weight="700" fill="#f5c030" id="lblPVTxt">0.00</text>
+</g>
+<g id="lblCBS" transform="translate(1060,443)">
+  <rect x="0" y="-8" width="72" height="18" rx="3" fill="#0d1e30" opacity=".9"/>
+  <text x="36" y="5" text-anchor="middle" font-family="Barlow Condensed" font-size="11" font-weight="700" fill="#ff9070" id="lblCBSTxt">0.00 kW</text>
+</g>
+<g id="lblSoc" transform="translate(740,327)">
+  <rect x="0" y="-8" width="62" height="18" rx="3" fill="#0d1e30" opacity=".9"/>
+  <text x="31" y="5" text-anchor="middle" font-family="Barlow Condensed" font-size="11" font-weight="700" fill="#40d090" id="lblSocTxt">SoC 50%</text>
+</g>
+
+<g transform="translate(45,0)">
+<rect x="168" y="215" width="160" height="88" rx="6" fill="#daeeff" stroke="#8ab8d8" stroke-width="1.5" stroke-dasharray="5 3" opacity=".85"/>
+<line x1="248" y1="303" x2="248" y2="256" stroke="#6aaac0" stroke-width="2.5"/>
+<rect x="243" y="251" width="10" height="7" rx="2" fill="#5a8ab0"/>
+<g id="wtBlades1">
+  <ellipse cx="248" cy="241" rx="3.5" ry="14" fill="#80b8d0" opacity=".9"/>
+  <ellipse cx="248" cy="241" rx="3.5" ry="14" fill="#80b8d0" opacity=".9" transform="rotate(120 248 251)"/>
+  <ellipse cx="248" cy="241" rx="3.5" ry="14" fill="#80b8d0" opacity=".9" transform="rotate(240 248 251)"/>
+  <animateTransform attributeName="transform" attributeType="XML" type="rotate" from="0 248 251" to="360 248 251" dur="2s" repeatCount="indefinite" id="wtAnim1"/>
+</g>
+<line x1="196" y1="303" x2="196" y2="264" stroke="#6aaac0" stroke-width="1.8"/>
+<g id="wtBlades2">
+  <ellipse cx="196" cy="257" rx="2.5" ry="9" fill="#80b8d0" opacity=".8"/>
+  <ellipse cx="196" cy="257" rx="2.5" ry="9" fill="#80b8d0" opacity=".8" transform="rotate(120 196 264)"/>
+  <ellipse cx="196" cy="257" rx="2.5" ry="9" fill="#80b8d0" opacity=".8" transform="rotate(240 196 264)"/>
+  <animateTransform attributeName="transform" attributeType="XML" type="rotate" from="0 196 264" to="360 196 264" dur="2.6s" repeatCount="indefinite" id="wtAnim2"/>
+</g>
+<line x1="300" y1="303" x2="300" y2="266" stroke="#6aaac0" stroke-width="1.8"/>
+<g id="wtBlades3">
+  <ellipse cx="300" cy="259" rx="2.5" ry="9" fill="#80b8d0" opacity=".8"/>
+  <ellipse cx="300" cy="259" rx="2.5" ry="9" fill="#80b8d0" opacity=".8" transform="rotate(120 300 266)"/>
+  <ellipse cx="300" cy="259" rx="2.5" ry="9" fill="#80b8d0" opacity=".8" transform="rotate(240 300 266)"/>
+  <animateTransform attributeName="transform" attributeType="XML" type="rotate" from="0 300 266" to="360 300 266" dur="3s" repeatCount="indefinite" id="wtAnim3"/>
+</g>
+<line x1="174" y1="305" x2="322" y2="305" stroke="#8ab8d8" stroke-width="1"/>
+</g>
+
+<g transform="translate(-62,0)">
+<rect x="822" y="215" width="160" height="88" rx="6" fill="#daeeff" stroke="#8ab8d8" stroke-width="1.5" stroke-dasharray="5 3" opacity=".95"/>
+<circle id="sunIcon" cx="962" cy="236" r="16" fill="#f5c030" class="ss"/>
+<line x1="962" y1="217" x2="962" y2="214" stroke="#f5c030" stroke-width="2"/>
+<line x1="962" y1="257" x2="962" y2="254" stroke="#f5c030" stroke-width="2"/>
+<line x1="943" y1="236" x2="940" y2="236" stroke="#f5c030" stroke-width="2"/>
+<line x1="981" y1="236" x2="984" y2="236" stroke="#f5c030" stroke-width="2"/>
+<g transform="translate(828,228)">
+  <rect x="0"  y="0" width="32" height="24" rx="2" fill="#1a3a6a" stroke="#4a9ad4" stroke-width="1.5"/>
+  <line x1="10" y1="0" x2="10" y2="24" stroke="#4a9ad4" stroke-width="1"/>
+  <line x1="21" y1="0" x2="21" y2="24" stroke="#4a9ad4" stroke-width="1"/>
+  <line x1="0"  y1="8"  x2="32" y2="8"  stroke="#4a9ad4" stroke-width="1"/>
+  <line x1="0"  y1="16" x2="32" y2="16" stroke="#4a9ad4" stroke-width="1"/>
+  <rect x="36" y="0" width="32" height="24" rx="2" fill="#1a3a6a" stroke="#4a9ad4" stroke-width="1.5"/>
+  <line x1="46" y1="0" x2="46" y2="24" stroke="#4a9ad4" stroke-width="1"/>
+  <line x1="57" y1="0" x2="57" y2="24" stroke="#4a9ad4" stroke-width="1"/>
+  <line x1="36" y1="8"  x2="68" y2="8"  stroke="#4a9ad4" stroke-width="1"/>
+  <line x1="36" y1="16" x2="68" y2="16" stroke="#4a9ad4" stroke-width="1"/>
+  <rect x="0"  y="28" width="32" height="24" rx="2" fill="#1a3a6a" stroke="#4a9ad4" stroke-width="1.5"/>
+  <line x1="10" y1="28" x2="10" y2="52" stroke="#4a9ad4" stroke-width="1"/>
+  <line x1="21" y1="28" x2="21" y2="52" stroke="#4a9ad4" stroke-width="1"/>
+  <line x1="0"  y1="36" x2="32" y2="36" stroke="#4a9ad4" stroke-width="1"/>
+  <line x1="0"  y1="44" x2="32" y2="44" stroke="#4a9ad4" stroke-width="1"/>
+  <rect x="36" y="28" width="32" height="24" rx="2" fill="#1a3a6a" stroke="#4a9ad4" stroke-width="1.5"/>
+  <line x1="46" y1="28" x2="46" y2="52" stroke="#4a9ad4" stroke-width="1"/>
+  <line x1="57" y1="28" x2="57" y2="52" stroke="#4a9ad4" stroke-width="1"/>
+  <line x1="36" y1="36" x2="68" y2="36" stroke="#4a9ad4" stroke-width="1"/>
+  <line x1="36" y1="44" x2="68" y2="44" stroke="#4a9ad4" stroke-width="1"/>
+  <line x1="16" y1="52" x2="16" y2="60" stroke="#4a8aa0" stroke-width="1.5"/>
+  <line x1="52" y1="52" x2="52" y2="60" stroke="#4a8aa0" stroke-width="1.5"/>
+  <line x1="0"  y1="60" x2="70" y2="60" stroke="#4a8aa0" stroke-width="1"/>
+</g>
+</g>
+
+<text x="70" y="707" text-anchor="left" font-family="Barlow Condensed" font-size="14" font-weight="700" fill="#1a4a8a">ERIS: Energy Resilient Integrated System</text>
+<text x="70" y="723" text-anchor="left" font-family="Barlow Condensed" font-size="11" fill="#4a8aaa">Towards Sustainable and Resilient Power Provisioning for Cellular Base Stations  ·  50 Hz  ·  PSS/E Style</text>
+
+</svg>
+</div>
+</div>
+
+<div id="resizer" title="Drag to resize panel"></div>
+<div id="right">
+  <div class="row2">
+    <div class="panel">
+      <h3>▶ SIMULATION SETUP</h3>
+      <div class="cs-box">
+        <div class="cs-title">CASE STUDY</div>
+        <select id="csSel" class="cs-sel">
+          <option value="I" selected>Case I</option>
+          <option value="II">Case II</option>
+        </select>
+      </div>
+      <div class="tsbox">
+        <div class="tslbl">TIMESTAMP</div>
+        <div class="tsval">
+          <div id="tsMain">2025-01-10 00:00</div>
+          <div class="sub">HOUR <span id="tsIdx">1</span> / <span id="tsMax">264</span></div>
+        </div>
+      </div>
+      <div class="ctr">
+        <button id="btnPlay">▶ PLAY</button>
+        <button id="btnReset" class="sec">⟲ RESET</button>
+      </div>
+      <div class="ctr">
+        <button id="btnStep" class="sec">STEP ▸</button>
+        <button id="btnJumpFault" class="warn">⚡ JUMP TO FAULT</button>
+      </div>
+      <div class="slider-row">
+        <span id="sliderLbl">1</span>
+        <input type="range" id="tsRange" min="0" max="263" value="0" step="1">
+        <span class="spd-inline">SPEED</span>
+        <select id="speedSel">
+          <option value="1000">0.5×</option>
+          <option value="500" selected>1×</option>
+          <option value="200">2.5×</option>
+          <option value="80">6×</option>
+          <option value="30">16×</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>⚠ EVENT LOG</h3>
+      <div class="evt-wrap">
+        <div class="evt" id="evtLog"><div class="e ok"><span class="ts">00:00</span> System energised</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>◉ DATA LOG</h3>
+    <div class="mtr" style="grid-template-columns:1fr 1fr 1fr 1fr;">
+      <div class="cell wt"><div class="lbl">WT OUTPUT</div><div class="val" id="mWT">0.00<span class="u">kW</span></div></div>
+      <div class="cell pv"><div class="lbl">PV OUTPUT</div><div class="val" id="mPV">0.00<span class="u">kW</span></div></div>
+      <div class="cell grid" id="cellGrid"><div class="lbl">GRID IMPORT</div><div class="val" id="mGrid">0.00<span class="u">kW</span></div></div>
+      <div class="cell load"><div class="lbl">CBS LOAD</div><div class="val" id="mCBS">0.00<span class="u">kW</span></div></div>
+    </div>
+    <div class="mtr" style="grid-template-columns:1fr;">
+      <div class="cell ess"><div class="lbl">BPS SoC (COMBINED)</div><div class="val" id="mSoC">50.0<span class="u">%</span></div><div class="socbar" id="socBar"><div class="f" id="socFill" style="width:50%"></div></div></div>
+    </div>
+  </div>
+
+  <div class="panel ts">
+    <h3>📈 TIME-SERIES ANALYSIS</h3>
+    <div class="ts-body">
+      <div class="chart">
+        <div class="lbl">GENERATION (WT blue · PV yellow) — kW</div>
+        <svg id="chartGen" viewBox="0 0 320 60" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="chart">
+        <div class="lbl">LOAD (CBS red) vs GRID IMPORT (blue) — kW</div>
+        <svg id="chartLoad" viewBox="0 0 320 60" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="chart">
+        <div class="lbl">COMBINED BPS SoC (%) — red zones = grid fault</div>
+        <svg id="chartSoc" viewBox="0 0 320 60" preserveAspectRatio="none"></svg>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<div id="tip"></div>
+<footer>
+  <div class="lg"><div class="ld" style="background:#4a9ad4"></div><span>BUS-1 33kV Grid</span></div>
+  <div class="lg"><div class="ld" style="background:#2a8a50"></div><span style="color:#40d090">BUS-2 0.4kV Sustainable</span></div>
+  <div class="lg"><div class="ld" style="background:#c89020"></div><span style="color:#f0c850">BUS-3 11kV CBS</span></div>
+  <div class="lg"><div class="ld" style="background:#e05030"></div><span style="color:#ff9070">BUS-4/5/6 220V Loads</span></div>
+  <div class="lg"><div class="ld" style="background:#c07030"></div><span style="color:#d09050">Diesel Generator</span></div>
+  <span style="margin-left:auto;color:#6a9ab8;font-size:9px;">HOVER OVER COMPONENTS FOR DETAILS · PLAY TO BEGIN SIMULATION</span>
+</footer>
+<script>
+const DATA = [{"t":"2025-01-10 00:00:00","wt":0.0,"pv":0.0,"cbs":2.359,"gf":0,"grid":0.0,"soc":50.0},{"t":"2025-01-10 01:00:00","wt":0.0,"pv":0.0,"cbs":2.36,"gf":0,"grid":0.0,"soc":48.63},{"t":"2025-01-10 02:00:00","wt":0.456,"pv":0.0,"cbs":2.348,"gf":0,"grid":0.0,"soc":47.27},{"t":"2025-01-10 03:00:00","wt":0.0,"pv":0.0,"cbs":2.385,"gf":0,"grid":0.0,"soc":46.17},{"t":"2025-01-10 04:00:00","wt":0.753,"pv":0.0,"cbs":2.363,"gf":0,"grid":0.0,"soc":44.79},{"t":"2025-01-10 05:00:00","wt":0.753,"pv":0.001,"cbs":2.434,"gf":0,"grid":0.0,"soc":43.86},{"t":"2025-01-10 06:00:00","wt":0.456,"pv":0.011,"cbs":2.569,"gf":0,"grid":0.0,"soc":42.89},{"t":"2025-01-10 07:00:00","wt":0.0,"pv":0.026,"cbs":2.806,"gf":0,"grid":0.0,"soc":41.67},{"t":"2025-01-10 08:00:00","wt":0.0,"pv":0.053,"cbs":3.001,"gf":0,"grid":0.0,"soc":40.07},{"t":"2025-01-10 09:00:00","wt":0.753,"pv":0.086,"cbs":3.037,"gf":0,"grid":0.0,"soc":38.36},{"t":"2025-01-10 10:00:00","wt":0.456,"pv":0.145,"cbs":3.008,"gf":0,"grid":0.0,"soc":37.09},{"t":"2025-01-10 11:00:00","wt":0.0,"pv":0.252,"cbs":2.975,"gf":0,"grid":0.0,"soc":35.7},{"t":"2025-01-10 12:00:00","wt":0.0,"pv":0.375,"cbs":3.004,"gf":0,"grid":0.0,"soc":34.12},{"t":"2025-01-10 13:00:00","wt":1.157,"pv":0.48,"cbs":3.041,"gf":0,"grid":0.0,"soc":32.6},{"t":"2025-01-10 14:00:00","wt":0.753,"pv":0.519,"cbs":3.052,"gf":0,"grid":0.0,"soc":31.79},{"t":"2025-01-10 15:00:00","wt":0.0,"pv":0.51,"cbs":3.168,"gf":0,"grid":0.0,"soc":30.76},{"t":"2025-01-10 16:00:00","wt":0.456,"pv":0.437,"cbs":3.17,"gf":0,"grid":0.0,"soc":29.22},{"t":"2025-01-10 17:00:00","wt":0.753,"pv":0.341,"cbs":3.285,"gf":0,"grid":0.0,"soc":27.9},{"t":"2025-01-10 18:00:00","wt":0.0,"pv":0.216,"cbs":3.419,"gf":0,"grid":0.0,"soc":26.63},{"t":"2025-01-10 19:00:00","wt":1.157,"pv":0.111,"cbs":3.358,"gf":0,"grid":0.0,"soc":24.78},{"t":"2025-01-10 20:00:00","wt":0.753,"pv":0.034,"cbs":3.201,"gf":0,"grid":0.0,"soc":23.57},{"t":"2025-01-10 21:00:00","wt":1.685,"pv":0.002,"cbs":2.964,"gf":0,"grid":0.0,"soc":22.17},{"t":"2025-01-10 22:00:00","wt":2.743,"pv":0.0,"cbs":2.785,"gf":0,"grid":0.0,"soc":21.43},{"t":"2025-01-10 23:00:00","wt":4.741,"pv":0.0,"cbs":2.589,"gf":0,"grid":0.0,"soc":21.41},{"t":"2025-01-11 00:00:00","wt":0.0,"pv":0.0,"cbs":2.386,"gf":0,"grid":4.386,"soc":22.42},{"t":"2025-01-11 01:00:00","wt":0.0,"pv":0.0,"cbs":2.373,"gf":0,"grid":4.373,"soc":23.36},{"t":"2025-01-11 02:00:00","wt":0.0,"pv":0.0,"cbs":2.398,"gf":0,"grid":4.398,"soc":24.29},{"t":"2025-01-11 03:00:00","wt":0.0,"pv":0.0,"cbs":2.399,"gf":0,"grid":4.399,"soc":25.23},{"t":"2025-01-11 04:00:00","wt":0.0,"pv":0.0,"cbs":2.45,"gf":0,"grid":4.45,"soc":26.17},{"t":"2025-01-11 05:00:00","wt":0.0,"pv":0.002,"cbs":2.453,"gf":0,"grid":4.451,"soc":27.11},{"t":"2025-01-11 06:00:00","wt":0.0,"pv":0.028,"cbs":2.467,"gf":0,"grid":4.439,"soc":28.04},{"t":"2025-01-11 07:00:00","wt":0.0,"pv":0.08,"cbs":2.598,"gf":0,"grid":4.518,"soc":28.98},{"t":"2025-01-11 08:00:00","wt":0.0,"pv":0.167,"cbs":2.818,"gf":0,"grid":4.651,"soc":29.92},{"t":"2025-01-11 09:00:00","wt":0.0,"pv":0.293,"cbs":3.0,"gf":0,"grid":4.707,"soc":30.86},{"t":"2025-01-11 10:00:00","wt":1.157,"pv":0.505,"cbs":3.072,"gf":0,"grid":3.409,"soc":31.79},{"t":"2025-01-11 11:00:00","wt":1.157,"pv":0.631,"cbs":3.13,"gf":0,"grid":3.341,"soc":32.73},{"t":"2025-01-11 12:00:00","wt":1.157,"pv":0.775,"cbs":3.19,"gf":0,"grid":3.258,"soc":33.67},{"t":"2025-01-11 13:00:00","wt":1.157,"pv":0.726,"cbs":3.2,"gf":0,"grid":3.316,"soc":34.61},{"t":"2025-01-11 14:00:00","wt":0.753,"pv":0.665,"cbs":3.138,"gf":0,"grid":3.72,"soc":35.54},{"t":"2025-01-11 15:00:00","wt":0.0,"pv":0.559,"cbs":3.097,"gf":0,"grid":4.538,"soc":36.48},{"t":"2025-01-11 16:00:00","wt":0.0,"pv":0.538,"cbs":3.1,"gf":0,"grid":4.562,"soc":37.42},{"t":"2025-01-11 17:00:00","wt":0.753,"pv":0.559,"cbs":3.232,"gf":0,"grid":3.92,"soc":38.36},{"t":"2025-01-11 18:00:00","wt":2.352,"pv":0.444,"cbs":3.302,"gf":0,"grid":2.506,"soc":39.29},{"t":"2025-01-11 19:00:00","wt":1.685,"pv":0.254,"cbs":3.245,"gf":0,"grid":3.306,"soc":40.23},{"t":"2025-01-11 20:00:00","wt":0.753,"pv":0.079,"cbs":3.03,"gf":0,"grid":4.198,"soc":41.17},{"t":"2025-01-11 21:00:00","wt":1.157,"pv":0.005,"cbs":2.874,"gf":0,"grid":3.712,"soc":42.11},{"t":"2025-01-11 22:00:00","wt":0.0,"pv":0.0,"cbs":2.735,"gf":0,"grid":4.735,"soc":43.04},{"t":"2025-01-11 23:00:00","wt":0.0,"pv":0.0,"cbs":2.626,"gf":0,"grid":4.626,"soc":43.98},{"t":"2025-01-12 00:00:00","wt":0.0,"pv":0.0,"cbs":2.385,"gf":0,"grid":4.385,"soc":44.92},{"t":"2025-01-12 01:00:00","wt":0.0,"pv":0.0,"cbs":2.434,"gf":0,"grid":4.434,"soc":45.86},{"t":"2025-01-12 02:00:00","wt":0.0,"pv":0.0,"cbs":2.41,"gf":0,"grid":4.41,"soc":46.79},{"t":"2025-01-12 03:00:00","wt":0.0,"pv":0.0,"cbs":2.459,"gf":0,"grid":4.459,"soc":47.73},{"t":"2025-01-12 04:00:00","wt":0.0,"pv":0.0,"cbs":2.412,"gf":0,"grid":4.412,"soc":48.67},{"t":"2025-01-12 05:00:00","wt":0.0,"pv":0.002,"cbs":2.524,"gf":0,"grid":4.522,"soc":49.61},{"t":"2025-01-12 06:00:00","wt":0.0,"pv":0.049,"cbs":2.497,"gf":0,"grid":4.448,"soc":50.54},{"t":"2025-01-12 07:00:00","wt":0.0,"pv":0.162,"cbs":2.591,"gf":0,"grid":4.429,"soc":51.48},{"t":"2025-01-12 08:00:00","wt":0.0,"pv":0.444,"cbs":2.88,"gf":0,"grid":4.436,"soc":52.42},{"t":"2025-01-12 09:00:00","wt":2.352,"pv":0.794,"cbs":2.993,"gf":0,"grid":0.0,"soc":53.36},{"t":"2025-01-12 10:00:00","wt":2.352,"pv":1.121,"cbs":3.154,"gf":0,"grid":0.0,"soc":53.43},{"t":"2025-01-12 11:00:00","wt":7.528,"pv":1.363,"cbs":3.217,"gf":0,"grid":0.0,"soc":53.58},{"t":"2025-01-12 12:00:00","wt":4.741,"pv":1.605,"cbs":3.324,"gf":0,"grid":0.0,"soc":56.24},{"t":"2025-01-12 13:00:00","wt":7.528,"pv":1.715,"cbs":3.286,"gf":0,"grid":0.0,"soc":57.65},{"t":"2025-01-12 14:00:00","wt":11.237,"pv":1.717,"cbs":3.23,"gf":0,"grid":0.0,"soc":60.45},{"t":"2025-01-12 15:00:00","wt":7.528,"pv":1.513,"cbs":3.175,"gf":0,"grid":0.0,"soc":65.0},{"t":"2025-01-12 16:00:00","wt":12.324,"pv":1.246,"cbs":3.111,"gf":0,"grid":0.0,"soc":67.75},{"t":"2025-01-12 17:00:00","wt":14.703,"pv":0.893,"cbs":3.259,"gf":0,"grid":0.0,"soc":72.66},{"t":"2025-01-12 18:00:00","wt":12.324,"pv":0.553,"cbs":3.375,"gf":0,"grid":0.0,"soc":78.44},{"t":"2025-01-12 19:00:00","wt":9.259,"pv":0.274,"cbs":3.306,"gf":0,"grid":0.0,"soc":82.89},{"t":"2025-01-12 20:00:00","wt":3.652,"pv":0.099,"cbs":3.116,"gf":0,"grid":0.0,"soc":85.81},{"t":"2025-01-12 21:00:00","wt":2.352,"pv":0.004,"cbs":2.909,"gf":0,"grid":2.552,"soc":86.11},{"t":"2025-01-12 22:00:00","wt":1.157,"pv":0.0,"cbs":2.731,"gf":0,"grid":3.574,"soc":87.05},{"t":"2025-01-12 23:00:00","wt":1.157,"pv":0.0,"cbs":2.609,"gf":0,"grid":3.452,"soc":87.99},{"t":"2025-01-13 00:00:00","wt":0.456,"pv":0.0,"cbs":2.391,"gf":0,"grid":3.935,"soc":88.92},{"t":"2025-01-13 01:00:00","wt":0.0,"pv":0.0,"cbs":2.515,"gf":0,"grid":4.515,"soc":89.86},{"t":"2025-01-13 02:00:00","wt":0.0,"pv":0.0,"cbs":2.403,"gf":0,"grid":2.403,"soc":90.0},{"t":"2025-01-13 03:00:00","wt":0.0,"pv":0.0,"cbs":2.393,"gf":0,"grid":-3.0,"soc":90.0},{"t":"2025-01-13 04:00:00","wt":2.743,"pv":0.0,"cbs":2.357,"gf":0,"grid":0.0,"soc":86.88},{"t":"2025-01-13 05:00:00","wt":0.456,"pv":0.009,"cbs":2.417,"gf":0,"grid":3.952,"soc":87.06},{"t":"2025-01-13 06:00:00","wt":1.685,"pv":0.181,"cbs":2.536,"gf":0,"grid":2.67,"soc":88.0},{"t":"2025-01-13 07:00:00","wt":0.0,"pv":0.547,"cbs":2.859,"gf":0,"grid":4.312,"soc":88.94},{"t":"2025-01-13 08:00:00","wt":0.0,"pv":1.152,"cbs":2.956,"gf":0,"grid":3.804,"soc":89.87},{"t":"2025-01-13 09:00:00","wt":0.0,"pv":1.76,"cbs":3.079,"gf":0,"grid":1.319,"soc":90.0},{"t":"2025-01-13 10:00:00","wt":1.157,"pv":2.723,"cbs":3.087,"gf":0,"grid":0.0,"soc":90.0},{"t":"2025-01-13 11:00:00","wt":1.685,"pv":3.555,"cbs":3.028,"gf":0,"grid":0.0,"soc":90.0},{"t":"2025-01-13 12:00:00","wt":1.685,"pv":4.531,"cbs":3.072,"gf":0,"grid":0.0,"soc":90.0},{"t":"2025-01-13 13:00:00","wt":1.685,"pv":4.779,"cbs":3.13,"gf":0,"grid":0.0,"soc":90.0},{"t":"2025-01-13 14:00:00","wt":1.685,"pv":4.723,"cbs":3.187,"gf":0,"grid":0.0,"soc":90.0},{"t":"2025-01-13 15:00:00","wt":1.157,"pv":4.266,"cbs":3.242,"gf":0,"grid":0.0,"soc":90.0},{"t":"2025-01-13 16:00:00","wt":0.0,"pv":3.467,"cbs":3.274,"gf":0,"grid":0.0,"soc":90.0},{"t":"2025-01-13 17:00:00","wt":0.753,"pv":2.64,"cbs":3.34,"gf":0,"grid":0.0,"soc":90.0},{"t":"2025-01-13 18:00:00","wt":3.652,"pv":1.528,"cbs":3.486,"gf":0,"grid":0.0,"soc":90.0},{"t":"2025-01-13 19:00:00","wt":2.352,"pv":0.756,"cbs":3.404,"gf":0,"grid":0.296,"soc":90.0},{"t":"2025-01-13 20:00:00","wt":0.753,"pv":0.193,"cbs":3.232,"gf":0,"grid":-3.0,"soc":90.0},{"t":"2025-01-13 21:00:00","wt":0.753,"pv":0.006,"cbs":3.01,"gf":0,"grid":-3.0,"soc":86.94},{"t":"2025-01-13 22:00:00","wt":1.157,"pv":0.0,"cbs":2.829,"gf":0,"grid":-3.0,"soc":83.9},{"t":"2025-01-13 23:00:00","wt":0.0,"pv":0.0,"cbs":2.607,"gf":0,"grid":-3.0,"soc":81.2},{"t":"2025-01-14 00:00:00","wt":0.0,"pv":0.0,"cbs":2.395,"gf":0,"grid":4.395,"soc":77.95},{"t":"2025-01-14 01:00:00","wt":0.0,"pv":0.0,"cbs":2.359,"gf":0,"grid":4.359,"soc":78.89},{"t":"2025-01-14 02:00:00","wt":0.753,"pv":0.0,"cbs":2.346,"gf":0,"grid":3.593,"soc":79.83},{"t":"2025-01-14 03:00:00","wt":0.456,"pv":0.0,"cbs":2.346,"gf":0,"grid":3.89,"soc":80.77},{"t":"2025-01-14 04:00:00","wt":0.0,"pv":0.0,"cbs":2.396,"gf":0,"grid":4.396,"soc":81.7},{"t":"2025-01-14 05:00:00","wt":6.027,"pv":0.004,"cbs":2.426,"gf":0,"grid":0.0,"soc":82.64},{"t":"2025-01-14 06:00:00","wt":2.352,"pv":0.118,"cbs":2.549,"gf":0,"grid":2.078,"soc":84.33},{"t":"2025-01-14 07:00:00","wt":0.0,"pv":0.427,"cbs":2.795,"gf":0,"grid":4.368,"soc":85.27},{"t":"2025-01-14 08:00:00","wt":0.0,"pv":0.832,"cbs":3.112,"gf":0,"grid":4.28,"soc":86.21},{"t":"2025-01-14 09:00:00","wt":0.456,"pv":1.184,"cbs":3.048,"gf":0,"grid":3.407,"soc":87.14},{"t":"2025-01-14 10:00:00","wt":0.0,"pv":1.419,"cbs":3.094,"gf":0,"grid":3.675,"soc":88.08},{"t":"2025-01-14 11:00:00","wt":0.0,"pv":1.732,"cbs":3.098,"gf":0,"grid":3.366,"soc":89.02},{"t":"2025-01-14 12:00:00","wt":0.0,"pv":2.143,"cbs":3.045,"gf":0,"grid":2.902,"soc":89.96},{"t":"2025-01-14 13:00:00","wt":0.753,"pv":2.454,"cbs":3.057,"gf":0,"grid":0.0,"soc":90.0},{"t":"2025-01-14 14:00:00","wt":0.753,"pv":2.818,"cbs":3.152,"gf":0,"grid":0.0,"soc":90.0},{"t":"2025-01-14 15:00:00","wt":2.352,"pv":2.926,"cbs":3.368,"gf":0,"grid":0.0,"soc":90.0},{"t":"2025-01-14 16:00:00","wt":3.652,"pv":2.686,"cbs":3.384,"gf":0,"grid":0.0,"soc":90.0},{"t":"2025-01-14 17:00:00","wt":2.352,"pv":2.216,"cbs":3.604,"gf":0,"grid":0.0,"soc":90.0},{"t":"2025-01-14 18:00:00","wt":4.741,"pv":1.473,"cbs":3.696,"gf":0,"grid":0.0,"soc":90.0},{"t":"2025-01-14 19:00:00","wt":3.652,"pv":0.866,"cbs":3.611,"gf":0,"grid":0.0,"soc":90.0},{"t":"2025-01-14 20:00:00","wt":0.753,"pv":0.248,"cbs":3.44,"gf":0,"grid":2.438,"soc":90.0},{"t":"2025-01-14 21:00:00","wt":0.753,"pv":0.006,"cbs":3.164,"gf":0,"grid":-3.0,"soc":90.0},{"t":"2025-01-14 22:00:00","wt":0.753,"pv":0.0,"cbs":2.973,"gf":0,"grid":-3.0,"soc":86.87},{"t":"2025-01-14 23:00:00","wt":0.456,"pv":0.0,"cbs":2.765,"gf":0,"grid":-3.0,"soc":83.85},{"t":"2025-01-15 00:00:00","wt":0.456,"pv":0.0,"cbs":2.513,"gf":0,"grid":-3.0,"soc":80.78},{"t":"2025-01-15 01:00:00","wt":0.0,"pv":0.0,"cbs":2.526,"gf":0,"grid":4.526,"soc":77.85},{"t":"2025-01-15 02:00:00","wt":0.456,"pv":0.0,"cbs":2.513,"gf":0,"grid":4.057,"soc":78.79},{"t":"2025-01-15 03:00:00","wt":1.157,"pv":0.0,"cbs":2.465,"gf":0,"grid":3.308,"soc":79.73},{"t":"2025-01-15 04:00:00","wt":0.753,"pv":0.0,"cbs":2.479,"gf":0,"grid":3.726,"soc":80.67},{"t":"2025-01-15 05:00:00","wt":0.0,"pv":0.0,"cbs":2.628,"gf":0,"grid":4.628,"soc":81.6},{"t":"2025-01-15 06:00:00","wt":0.0,"pv":0.014,"cbs":2.73,"gf":0,"grid":4.716,"soc":82.54},{"t":"2025-01-15 07:00:00","wt":0.0,"pv":0.044,"cbs":3.019,"gf":0,"grid":4.975,"soc":83.48},{"t":"2025-01-15 08:00:00","wt":0.0,"pv":0.122,"cbs":3.212,"gf":0,"grid":5.09,"soc":84.42},{"t":"2025-01-15 09:00:00","wt":0.0,"pv":0.214,"cbs":3.361,"gf":0,"grid":5.147,"soc":85.35},{"t":"2025-01-15 10:00:00","wt":0.753,"pv":0.332,"cbs":3.242,"gf":0,"grid":4.157,"soc":86.29},{"t":"2025-01-15 11:00:00","wt":0.456,"pv":0.415,"cbs":3.181,"gf":0,"grid":4.31,"soc":87.23},{"t":"2025-01-15 12:00:00","wt":1.685,"pv":0.475,"cbs":3.23,"gf":0,"grid":3.071,"soc":88.17},{"t":"2025-01-15 13:00:00","wt":1.157,"pv":0.506,"cbs":3.289,"gf":0,"grid":3.626,"soc":89.1},{"t":"2025-01-15 14:00:00","wt":1.685,"pv":0.509,"cbs":3.356,"gf":0,"grid":1.162,"soc":90.0},{"t":"2025-01-15 15:00:00","wt":1.685,"pv":0.442,"cbs":2.904,"gf":0,"grid":0.0,"soc":90.0},{"t":"2025-01-15 16:00:00","wt":0.0,"pv":0.358,"cbs":2.972,"gf":0,"grid":0.0,"soc":89.55},{"t":"2025-01-15 17:00:00","wt":14.703,"pv":0.243,"cbs":3.053,"gf":0,"grid":0.0,"soc":88.04},{"t":"2025-01-15 18:00:00","wt":3.652,"pv":0.167,"cbs":3.158,"gf":0,"grid":0.0,"soc":90.0},{"t":"2025-01-15 19:00:00","wt":9.259,"pv":0.073,"cbs":3.096,"gf":0,"grid":0.0,"soc":90.0},{"t":"2025-01-15 20:00:00","wt":2.352,"pv":0.024,"cbs":2.975,"gf":0,"grid":0.599,"soc":90.0},{"t":"2025-01-15 21:00:00","wt":0.753,"pv":0.001,"cbs":2.683,"gf":0,"grid":0.0,"soc":90.0},{"t":"2025-01-15 22:00:00","wt":0.456,"pv":0.0,"cbs":2.522,"gf":1,"grid":0.0,"soc":88.88},{"t":"2025-01-15 23:00:00","wt":1.157,"pv":0.0,"cbs":2.342,"gf":1,"grid":0.0,"soc":87.69},{"t":"2025-01-16 00:00:00","wt":6.027,"pv":0.0,"cbs":2.113,"gf":1,"grid":0.0,"soc":87.0},{"t":"2025-01-16 01:00:00","wt":2.171,"pv":0.0,"cbs":2.113,"gf":1,"grid":0.0,"soc":88.84},{"t":"2025-01-16 02:00:00","wt":0.456,"pv":0.0,"cbs":2.113,"gf":1,"grid":0.0,"soc":88.87},{"t":"2025-01-16 03:00:00","wt":0.0,"pv":0.0,"cbs":2.123,"gf":0,"grid":0.0,"soc":87.91},{"t":"2025-01-16 04:00:00","wt":0.753,"pv":0.0,"cbs":2.125,"gf":0,"grid":0.0,"soc":86.68},{"t":"2025-01-16 05:00:00","wt":1.685,"pv":0.0,"cbs":2.188,"gf":0,"grid":0.0,"soc":85.88},{"t":"2025-01-16 06:00:00","wt":0.0,"pv":0.01,"cbs":2.314,"gf":1,"grid":0.0,"soc":85.59},{"t":"2025-01-16 07:00:00","wt":0.0,"pv":0.037,"cbs":2.525,"gf":1,"grid":0.0,"soc":84.26},{"t":"2025-01-16 08:00:00","wt":0.0,"pv":0.097,"cbs":2.712,"gf":1,"grid":0.0,"soc":82.82},{"t":"2025-01-16 09:00:00","wt":0.0,"pv":0.165,"cbs":2.77,"gf":1,"grid":0.0,"soc":81.31},{"t":"2025-01-16 10:00:00","wt":0.0,"pv":0.221,"cbs":2.767,"gf":1,"grid":0.0,"soc":79.8},{"t":"2025-01-16 11:00:00","wt":0.0,"pv":0.249,"cbs":2.698,"gf":0,"grid":0.0,"soc":78.33},{"t":"2025-01-16 12:00:00","wt":14.703,"pv":0.319,"cbs":2.68,"gf":0,"grid":0.0,"soc":76.91},{"t":"2025-01-16 13:00:00","wt":0.0,"pv":0.469,"cbs":2.721,"gf":0,"grid":4.252,"soc":82.69},{"t":"2025-01-16 14:00:00","wt":0.0,"pv":0.512,"cbs":2.773,"gf":0,"grid":4.261,"soc":83.63},{"t":"2025-01-16 15:00:00","wt":0.0,"pv":0.556,"cbs":2.824,"gf":0,"grid":4.268,"soc":84.57},{"t":"2025-01-16 16:00:00","wt":0.0,"pv":0.6,"cbs":2.875,"gf":0,"grid":4.275,"soc":85.51},{"t":"2025-01-16 17:00:00","wt":0.0,"pv":0.511,"cbs":2.983,"gf":0,"grid":4.472,"soc":86.44},{"t":"2025-01-16 18:00:00","wt":0.0,"pv":0.413,"cbs":3.093,"gf":0,"grid":4.68,"soc":87.38},{"t":"2025-01-16 19:00:00","wt":0.0,"pv":0.215,"cbs":3.035,"gf":0,"grid":4.82,"soc":88.32},{"t":"2025-01-16 20:00:00","wt":0.0,"pv":0.074,"cbs":2.87,"gf":0,"grid":4.796,"soc":89.26},{"t":"2025-01-16 21:00:00","wt":0.0,"pv":0.001,"cbs":2.674,"gf":0,"grid":2.673,"soc":90.0},{"t":"2025-01-16 22:00:00","wt":0.0,"pv":0.0,"cbs":2.502,"gf":0,"grid":0.0,"soc":90.0},{"t":"2025-01-16 23:00:00","wt":0.0,"pv":0.0,"cbs":2.325,"gf":0,"grid":0.0,"soc":88.55},{"t":"2025-01-17 00:00:00","wt":0.0,"pv":0.0,"cbs":2.112,"gf":0,"grid":0.0,"soc":87.21},{"t":"2025-01-17 01:00:00","wt":0.0,"pv":0.0,"cbs":2.112,"gf":0,"grid":0.0,"soc":85.98},{"t":"2025-01-17 02:00:00","wt":0.0,"pv":0.0,"cbs":2.112,"gf":0,"grid":0.0,"soc":84.76},{"t":"2025-01-17 03:00:00","wt":0.0,"pv":0.0,"cbs":2.112,"gf":0,"grid":0.0,"soc":83.54},{"t":"2025-01-17 04:00:00","wt":0.0,"pv":0.0,"cbs":2.124,"gf":0,"grid":0.0,"soc":82.32},{"t":"2025-01-17 05:00:00","wt":0.0,"pv":0.001,"cbs":2.184,"gf":0,"grid":0.0,"soc":81.09},{"t":"2025-01-17 06:00:00","wt":0.0,"pv":0.081,"cbs":2.294,"gf":0,"grid":0.0,"soc":79.83},{"t":"2025-01-17 07:00:00","wt":0.0,"pv":0.232,"cbs":2.489,"gf":0,"grid":0.0,"soc":78.54},{"t":"2025-01-17 08:00:00","wt":0.0,"pv":0.431,"cbs":2.66,"gf":0,"grid":0.0,"soc":77.24},{"t":"2025-01-17 09:00:00","wt":0.0,"pv":0.59,"cbs":2.717,"gf":0,"grid":0.0,"soc":75.95},{"t":"2025-01-17 10:00:00","wt":0.0,"pv":0.669,"cbs":2.72,"gf":1,"grid":0.0,"soc":74.72},{"t":"2025-01-17 11:00:00","wt":0.0,"pv":0.603,"cbs":2.67,"gf":1,"grid":0.0,"soc":73.53},{"t":"2025-01-17 12:00:00","wt":0.0,"pv":0.529,"cbs":2.668,"gf":1,"grid":0.0,"soc":72.33},{"t":"2025-01-17 13:00:00","wt":0.0,"pv":0.576,"cbs":2.717,"gf":1,"grid":0.0,"soc":71.1},{"t":"2025-01-17 14:00:00","wt":0.0,"pv":0.623,"cbs":2.777,"gf":1,"grid":0.0,"soc":69.86},{"t":"2025-01-17 15:00:00","wt":0.0,"pv":0.641,"cbs":2.829,"gf":0,"grid":0.0,"soc":68.61},{"t":"2025-01-17 16:00:00","wt":0.0,"pv":0.569,"cbs":2.874,"gf":0,"grid":0.0,"soc":67.34},{"t":"2025-01-17 17:00:00","wt":0.0,"pv":0.521,"cbs":2.985,"gf":0,"grid":0.0,"soc":66.01},{"t":"2025-01-17 18:00:00","wt":0.0,"pv":0.392,"cbs":3.101,"gf":0,"grid":0.0,"soc":64.58},{"t":"2025-01-17 19:00:00","wt":0.0,"pv":0.238,"cbs":3.04,"gf":0,"grid":0.0,"soc":63.02},{"t":"2025-01-17 20:00:00","wt":0.0,"pv":0.083,"cbs":2.868,"gf":0,"grid":0.0,"soc":61.39},{"t":"2025-01-17 21:00:00","wt":0.0,"pv":0.0,"cbs":2.676,"gf":0,"grid":0.0,"soc":59.78},{"t":"2025-01-17 22:00:00","wt":0.0,"pv":0.0,"cbs":2.503,"gf":0,"grid":0.0,"soc":58.23},{"t":"2025-01-17 23:00:00","wt":0.0,"pv":0.0,"cbs":2.327,"gf":0,"grid":0.0,"soc":56.79},{"t":"2025-01-18 00:00:00","wt":0.0,"pv":0.0,"cbs":2.136,"gf":1,"grid":0.0,"soc":55.44},{"t":"2025-01-18 01:00:00","wt":0.0,"pv":0.0,"cbs":2.124,"gf":1,"grid":0.0,"soc":54.2},{"t":"2025-01-18 02:00:00","wt":0.0,"pv":0.0,"cbs":2.124,"gf":1,"grid":0.0,"soc":52.97},{"t":"2025-01-18 03:00:00","wt":0.0,"pv":0.0,"cbs":2.124,"gf":1,"grid":0.0,"soc":51.74},{"t":"2025-01-18 04:00:00","wt":0.0,"pv":0.0,"cbs":2.137,"gf":1,"grid":0.0,"soc":50.52},{"t":"2025-01-18 05:00:00","wt":0.0,"pv":0.0,"cbs":2.164,"gf":1,"grid":0.0,"soc":49.28},{"t":"2025-01-18 06:00:00","wt":0.0,"pv":0.011,"cbs":2.215,"gf":1,"grid":0.0,"soc":48.03},{"t":"2025-01-18 07:00:00","wt":0.0,"pv":0.026,"cbs":2.319,"gf":1,"grid":0.0,"soc":46.75},{"t":"2025-01-18 08:00:00","wt":0.0,"pv":0.048,"cbs":2.54,"gf":1,"grid":0.0,"soc":45.42},{"t":"2025-01-18 09:00:00","wt":0.0,"pv":0.065,"cbs":2.726,"gf":1,"grid":0.0,"soc":43.98},{"t":"2025-01-18 10:00:00","wt":0.0,"pv":0.124,"cbs":2.829,"gf":1,"grid":0.0,"soc":42.44},{"t":"2025-01-18 11:00:00","wt":0.0,"pv":0.191,"cbs":2.865,"gf":0,"grid":0.0,"soc":40.88},{"t":"2025-01-18 12:00:00","wt":0.0,"pv":0.319,"cbs":2.893,"gf":0,"grid":0.0,"soc":39.33},{"t":"2025-01-18 13:00:00","wt":0.0,"pv":0.423,"cbs":2.918,"gf":0,"grid":0.0,"soc":37.84},{"t":"2025-01-18 14:00:00","wt":0.0,"pv":0.474,"cbs":2.858,"gf":0,"grid":0.0,"soc":36.4},{"t":"2025-01-18 15:00:00","wt":0.0,"pv":0.444,"cbs":2.761,"gf":0,"grid":0.0,"soc":35.02},{"t":"2025-01-18 16:00:00","wt":0.0,"pv":0.36,"cbs":2.738,"gf":0,"grid":0.0,"soc":33.68},{"t":"2025-01-18 17:00:00","wt":0.0,"pv":0.288,"cbs":2.912,"gf":0,"grid":0.0,"soc":32.3},{"t":"2025-01-18 18:00:00","wt":14.703,"pv":0.196,"cbs":3.025,"gf":0,"grid":0.0,"soc":30.78},{"t":"2025-01-18 19:00:00","wt":14.703,"pv":0.102,"cbs":2.938,"gf":0,"grid":0.0,"soc":36.35},{"t":"2025-01-18 20:00:00","wt":0.0,"pv":0.034,"cbs":2.784,"gf":0,"grid":4.75,"soc":41.91},{"t":"2025-01-18 21:00:00","wt":0.0,"pv":0.0,"cbs":2.644,"gf":0,"grid":4.644,"soc":42.85},{"t":"2025-01-18 22:00:00","wt":0.0,"pv":0.0,"cbs":2.46,"gf":0,"grid":4.46,"soc":43.78},{"t":"2025-01-18 23:00:00","wt":0.0,"pv":0.0,"cbs":2.849,"gf":0,"grid":4.849,"soc":44.72},{"t":"2025-01-19 00:00:00","wt":0.0,"pv":0.0,"cbs":2.611,"gf":0,"grid":4.611,"soc":45.66},{"t":"2025-01-19 01:00:00","wt":0.0,"pv":0.0,"cbs":2.596,"gf":0,"grid":4.596,"soc":46.6},{"t":"2025-01-19 02:00:00","wt":0.0,"pv":0.0,"cbs":2.596,"gf":0,"grid":4.596,"soc":47.53},{"t":"2025-01-19 03:00:00","wt":0.0,"pv":0.0,"cbs":2.595,"gf":0,"grid":4.595,"soc":48.47},{"t":"2025-01-19 04:00:00","wt":0.0,"pv":0.0,"cbs":2.61,"gf":0,"grid":4.61,"soc":49.41},{"t":"2025-01-19 05:00:00","wt":14.703,"pv":0.0,"cbs":2.639,"gf":0,"grid":0.0,"soc":50.35},{"t":"2025-01-19 06:00:00","wt":0.0,"pv":0.164,"cbs":2.69,"gf":0,"grid":4.526,"soc":56.0},{"t":"2025-01-19 07:00:00","wt":0.0,"pv":0.575,"cbs":2.797,"gf":0,"grid":4.222,"soc":56.94},{"t":"2025-01-19 08:00:00","wt":12.324,"pv":1.148,"cbs":3.024,"gf":0,"grid":0.0,"soc":57.88},{"t":"2025-01-19 09:00:00","wt":9.259,"pv":1.846,"cbs":3.217,"gf":0,"grid":0.0,"soc":62.78},{"t":"2025-01-19 10:00:00","wt":11.237,"pv":2.199,"cbs":3.357,"gf":0,"grid":0.0,"soc":66.47},{"t":"2025-01-19 11:00:00","wt":11.237,"pv":2.291,"cbs":3.429,"gf":0,"grid":0.0,"soc":71.2},{"t":"2025-01-19 12:00:00","wt":7.528,"pv":2.186,"cbs":3.492,"gf":0,"grid":0.0,"soc":75.93},{"t":"2025-01-19 13:00:00","wt":12.324,"pv":2.231,"cbs":3.541,"gf":0,"grid":0.0,"soc":78.85},{"t":"2025-01-19 14:00:00","wt":0.0,"pv":2.416,"cbs":3.423,"gf":0,"grid":3.007,"soc":84.01},{"t":"2025-01-19 15:00:00","wt":0.0,"pv":2.427,"cbs":3.359,"gf":0,"grid":2.932,"soc":84.95},{"t":"2025-01-19 16:00:00","wt":0.0,"pv":2.222,"cbs":3.336,"gf":0,"grid":3.114,"soc":85.89},{"t":"2025-01-19 17:00:00","wt":0.0,"pv":1.711,"cbs":3.507,"gf":0,"grid":3.796,"soc":86.82},{"t":"2025-01-19 18:00:00","wt":0.0,"pv":1.122,"cbs":3.641,"gf":0,"grid":4.519,"soc":87.76},{"t":"2025-01-19 19:00:00","wt":12.324,"pv":0.519,"cbs":3.571,"gf":0,"grid":0.0,"soc":88.7},{"t":"2025-01-19 20:00:00","wt":7.528,"pv":0.179,"cbs":3.359,"gf":0,"grid":0.0,"soc":90.0},{"t":"2025-01-19 21:00:00","wt":6.027,"pv":0.0,"cbs":3.184,"gf":0,"grid":0.0,"soc":90.0},{"t":"2025-01-19 22:00:00","wt":3.652,"pv":0.0,"cbs":2.97,"gf":0,"grid":0.0,"soc":90.0},{"t":"2025-01-19 23:00:00","wt":0.0,"pv":0.0,"cbs":2.845,"gf":0,"grid":2.845,"soc":90.0},{"t":"2025-01-20 00:00:00","wt":1.685,"pv":0.0,"cbs":2.58,"gf":0,"grid":-3.0,"soc":90.0},{"t":"2025-01-20 01:00:00","wt":0.753,"pv":0.0,"cbs":2.58,"gf":0,"grid":-3.0,"soc":87.75},{"t":"2025-01-20 02:00:00","wt":0.456,"pv":0.0,"cbs":2.58,"gf":0,"grid":-3.0,"soc":84.95},{"t":"2025-01-20 03:00:00","wt":0.753,"pv":0.0,"cbs":2.58,"gf":0,"grid":-3.0,"soc":81.99},{"t":"2025-01-20 04:00:00","wt":0.753,"pv":0.0,"cbs":2.594,"gf":0,"grid":-3.0,"soc":79.19},{"t":"2025-01-20 05:00:00","wt":0.753,"pv":0.0,"cbs":2.666,"gf":0,"grid":-3.0,"soc":76.39},{"t":"2025-01-20 06:00:00","wt":0.456,"pv":0.113,"cbs":2.796,"gf":0,"grid":-3.0,"soc":73.55},{"t":"2025-01-20 07:00:00","wt":0.456,"pv":0.343,"cbs":3.022,"gf":0,"grid":-3.0,"soc":70.53},{"t":"2025-01-20 08:00:00","wt":0.0,"pv":0.885,"cbs":3.218,"gf":0,"grid":0.0,"soc":67.5},{"t":"2025-01-20 09:00:00","wt":0.753,"pv":1.595,"cbs":3.253,"gf":0,"grid":0.0,"soc":66.15},{"t":"2025-01-20 10:00:00","wt":1.157,"pv":2.39,"cbs":3.244,"gf":0,"grid":0.0,"soc":65.63},{"t":"2025-01-20 11:00:00","wt":2.352,"pv":2.915,"cbs":3.18,"gf":0,"grid":0.0,"soc":65.77},{"t":"2025-01-20 12:00:00","wt":1.157,"pv":3.117,"cbs":3.18,"gf":0,"grid":0.0,"soc":66.75},{"t":"2025-01-20 13:00:00","wt":1.685,"pv":3.043,"cbs":3.244,"gf":0,"grid":0.0,"soc":67.26},{"t":"2025-01-20 14:00:00","wt":1.157,"pv":2.977,"cbs":3.302,"gf":0,"grid":0.0,"soc":67.96},{"t":"2025-01-20 15:00:00","wt":0.753,"pv":2.775,"cbs":3.366,"gf":0,"grid":0.0,"soc":68.35},{"t":"2025-01-20 16:00:00","wt":0.753,"pv":2.471,"cbs":3.429,"gf":0,"grid":2.205,"soc":68.42},{"t":"2025-01-20 17:00:00","wt":0.753,"pv":1.907,"cbs":3.555,"gf":0,"grid":2.895,"soc":69.36},{"t":"2025-01-20 18:00:00","wt":0.753,"pv":1.301,"cbs":3.684,"gf":0,"grid":3.63,"soc":70.3},{"t":"2025-01-20 19:00:00","wt":0.456,"pv":0.656,"cbs":3.634,"gf":0,"grid":4.522,"soc":71.24},{"t":"2025-01-20 20:00:00","wt":0.0,"pv":0.217,"cbs":3.467,"gf":0,"grid":5.25,"soc":72.17},{"t":"2025-01-20 21:00:00","wt":0.0,"pv":0.0,"cbs":3.371,"gf":0,"grid":5.371,"soc":73.11},{"t":"2025-01-20 22:00:00","wt":0.0,"pv":0.0,"cbs":3.172,"gf":0,"grid":5.172,"soc":74.05},{"t":"2025-01-20 23:00:00","wt":0.0,"pv":0.0,"cbs":2.586,"gf":0,"grid":0.0,"soc":74.99}];
+
+const tipMap = {
+  'grid':{title:'Grid Power Supply',rows:[['Voltage','33 kV'],['Type','External Utility'],['Frequency','50 Hz'],['Role','Primary source']]},
+  'bus1':{title:'BUS-1 | 33kV Grid Bus',rows:[['Voltage','33 kV'],['Type','Slack Bus'],['Status','Monitored']]},
+  'bus2':{title:'BUS-2 | 0.4kV Sustainable',rows:[['Voltage','0.4 kV'],['Sources','WT + PV'],['Role','Renewable collection']]},
+  'bus3':{title:'BUS-3 | 11kV CBS',rows:[['Voltage','11 kV'],['Feeders','MBS · SBS · SCBS']]},
+  'bus4':{title:'BUS-4 | MBS 220V',rows:[['Voltage','220 V'],['Load','Macro BS'],['Backup','DG']]},
+  'bus5':{title:'BUS-5 | SBS 220V',rows:[['Voltage','220 V'],['Load','Small BS']]},
+  'bus6':{title:'BUS-6 | SCBS 220V',rows:[['Voltage','220 V'],['Load','Small Cell BS']]},
+  'wt':{title:'Wind Turbine',rows:[['Type','HAWT'],['Live Output','see panel']]},
+  'pv':{title:'Photovoltaic Array',rows:[['Type','Grid-tied Solar'],['Live Output','see panel']]},
+  'ess-wt':{title:'BPS — WT side',rows:[['Type','Backup Power Solution'],['Storage','Li-ion Battery'],['Role','Smooth WT']]},
+  'ess-pv':{title:'BPS — PV side',rows:[['Type','Backup Power Solution'],['Storage','Li-ion Battery'],['Role','Extend PV']]},
+  'inv-wt':{title:'Inverter — WT',rows:[['Type','DC/AC Grid-forming']]},
+  'inv-pv':{title:'Inverter — PV',rows:[['Type','DC/AC Grid-following']]},
+  'ctrl-wt':{title:'WT Controller',rows:[['Function','MPPT + pitch']]},
+  'ctrl-pv':{title:'PV Controller',rows:[['Function','MPPT irradiance']]},
+  'tr-main':{title:'33/0.4kV',rows:[['Type','Step-down']]},
+  'tr-grid':{title:'33/11kV',rows:[['Type','Step-down']]},
+  'tr-up':{title:'0.4/11kV',rows:[['Type','Step-up']]},
+  'tr-mbs':{title:'11kV/220V MBS',rows:[['Type','Distribution']]},
+  'tr-sbs':{title:'11kV/220V SBS',rows:[['Type','Distribution']]},
+  'tr-scbs':{title:'11kV/220V SCBS',rows:[['Type','Distribution']]},
+  'dg':{title:'Diesel Generator',rows:[['Role','Backup for MBS']]},
+  'mbs':{title:'Macro BS',rows:[['Tier','Critical']]},
+  'sbs':{title:'Small BS',rows:[['Tier','High']]},
+  'scbs':{title:'Small Cell BS',rows:[['Tier','Standard']]},
+};
+const tip=document.getElementById('tip');
+function showTip(id,e){const d=tipMap[id];if(!d)return;let h=`<div class="th">${d.title}</div>`;d.rows.forEach(r=>{h+=`<div class="row"><span class="lbl">${r[0]}</span><span class="val">${r[1]}</span></div>`});tip.innerHTML=h;tip.style.display='block';moveTip(e);}
+function moveTip(e){let x=e.clientX+16,y=e.clientY+16;if(x+310>innerWidth)x=e.clientX-320;if(y+200>innerHeight)y=e.clientY-210;tip.style.left=x+'px';tip.style.top=y+'px';}
+function hideTip(){tip.style.display='none';}
+document.querySelectorAll('[data-tip]').forEach(el=>{const id=el.dataset.tip;el.addEventListener('mouseenter',e=>showTip(id,e));el.addEventListener('mousemove',moveTip);el.addEventListener('mouseleave',hideTip);});
+
+let idx=0, playing=false, timer=null, speed=500;
+const N=DATA.length;
+document.getElementById('tsMax').textContent=N;
+
+const $=id=>document.getElementById(id);
+const tsMain=$('tsMain'),tsIdx=$('tsIdx'),tsRange=$('tsRange'),sliderLbl=$('sliderLbl');
+const mWT=$('mWT'),mPV=$('mPV'),mGrid=$('mGrid'),mCBS=$('mCBS'),mSoC=$('mSoC'),socFill=$('socFill'),socBar=$('socBar');
+const cellGrid=$('cellGrid'),sysSts=$('sysSts'),faultBanner=$('faultBanner');
+const lblWTTxt=$('lblWTTxt'),lblPVTxt=$('lblPVTxt'),lblGridTxt=$('lblGridTxt'),lblCBSTxt=$('lblCBSTxt'),lblSocTxt=$('lblSocTxt');
+
+const gridEls=['grpGrid','grpBus1','grpTrMain','grpTrGrid','ln-gridFeed','ln-cen1','ln-left1','ln-left2'];
+const cbLine=$('cbLine');
+const evtLog=$('evtLog');
+
+function fmt(v,d=2){return Number(v).toFixed(d);}
+function pad(n){return String(n).padStart(2,'0');}
+
+function updateGridIsolation(gf, prevGf){
+  if(gf){
+    gridEls.forEach(id=>{const el=$(id);if(el)el.classList.add('isolated');});
+    cbLine.setAttribute('x2','560');cbLine.setAttribute('x1','560');
+    cbLine.setAttribute('transform','rotate(40 560 62)');
+    cellGrid.classList.add('alert');
+    sysSts.classList.add('fail');
+    sysSts.textContent='ISLAND MODE · BUS-1 ISOLATED';
+    faultBanner.classList.add('show');
+  } else {
+    gridEls.forEach(id=>{const el=$(id);if(el)el.classList.remove('isolated');});
+    cbLine.setAttribute('x1','553');cbLine.setAttribute('x2','567');
+    cbLine.removeAttribute('transform');
+    cellGrid.classList.remove('alert');
+    sysSts.classList.remove('fail');
+    sysSts.textContent='SYSTEM ENERGISED';
+    faultBanner.classList.remove('show');
+  }
+}
+
+function logEvent(ts, msg, cls){
+  const e=document.createElement('div');
+  e.className='e '+(cls||'');
+  const tShort=ts.slice(5,16);
+  e.innerHTML=`<span class="ts">${tShort}</span> ${msg}`;
+  evtLog.appendChild(e);
+  while(evtLog.children.length>200)evtLog.removeChild(evtLog.firstChild);
+  evtLog.scrollTop=evtLog.scrollHeight;
+}
+
+function drawBase(){
+  const wtVals=DATA.map(d=>d.wt), pvVals=DATA.map(d=>d.pv);
+  const cbsVals=DATA.map(d=>d.cbs), grVals=DATA.map(d=>d.grid);
+  const socVals=DATA.map(d=>d.soc);
+  const faults=DATA.map(d=>d.gf);
+  const maxGen=Math.max(...wtVals,...pvVals,0.1);
+  const maxLoad=Math.max(...cbsVals,...grVals,0.1);
+
+  function path(vals,maxV){
+    const W=320,H=60;
+    return vals.map((v,i)=>{
+      const x=(i/(N-1))*W;
+      const y=H - (v/maxV)*(H-4) - 2;
+      return (i?'L':'M')+x.toFixed(1)+','+y.toFixed(1);
+    }).join('');
+  }
+
+  function faultBands(){
+    const W=320,H=60;
+    let out='';
+    let inF=false, start=0;
+    for(let i=0;i<N;i++){
+      if(faults[i] && !inF){inF=true;start=i;}
+      else if(!faults[i] && inF){
+        const x1=(start/(N-1))*W, x2=((i-1)/(N-1))*W;
+        out+=`<rect x="${x1.toFixed(1)}" y="0" width="${(x2-x1+0.5).toFixed(1)}" height="${H}" fill="#ff6040" opacity=".15"/>`;
+        inF=false;
+      }
+    }
+    if(inF){const x1=(start/(N-1))*W,x2=W;out+=`<rect x="${x1.toFixed(1)}" y="0" width="${(x2-x1).toFixed(1)}" height="${H}" fill="#ff6040" opacity=".15"/>`;}
+    return out;
+  }
+
+  const fb=faultBands();
+
+  $('chartGen').innerHTML = fb +
+    `<path d="${path(wtVals,maxGen)}" fill="none" stroke="#4a9ad4" stroke-width="1.2"/>` +
+    `<path d="${path(pvVals,maxGen)}" fill="none" stroke="#f5c030" stroke-width="1.2"/>` +
+    `<line id="curGen" x1="0" y1="0" x2="0" y2="60" stroke="#c03020" stroke-width="1.5"/>` +
+    `<text x="2" y="10" font-family="Barlow Condensed" font-size="8" fill="#6a8aaa">${fmt(maxGen,1)}kW max</text>`;
+
+  $('chartLoad').innerHTML = fb +
+    `<path d="${path(cbsVals,maxLoad)}" fill="none" stroke="#e05030" stroke-width="1.2"/>` +
+    `<path d="${path(grVals,maxLoad)}" fill="none" stroke="#2a6aaa" stroke-width="1.2"/>` +
+    `<line id="curLoad" x1="0" y1="0" x2="0" y2="60" stroke="#c03020" stroke-width="1.5"/>` +
+    `<text x="2" y="10" font-family="Barlow Condensed" font-size="8" fill="#6a8aaa">${fmt(maxLoad,1)}kW max</text>`;
+
+  const socPath=socVals.map((v,i)=>{const x=(i/(N-1))*320;const y=60-(v/100)*56-2;return (i?'L':'M')+x.toFixed(1)+','+y.toFixed(1)}).join('');
+  $('chartSoc').innerHTML = fb +
+    `<path d="${socPath}" fill="none" stroke="#2a8a50" stroke-width="1.4"/>` +
+    `<line x1="0" y1="33.6" x2="320" y2="33.6" stroke="#a0b8c8" stroke-width=".5" stroke-dasharray="2 2"/>` +
+    `<text x="2" y="10" font-family="Barlow Condensed" font-size="8" fill="#6a8aaa">100%</text>` +
+    `<text x="2" y="58" font-family="Barlow Condensed" font-size="8" fill="#6a8aaa">0%</text>` +
+    `<line id="curSoc" x1="0" y1="0" x2="0" y2="60" stroke="#c03020" stroke-width="1.5"/>`;
+}
+
+function updateCursors(){
+  const x=(idx/(N-1))*320;
+  const cG=document.getElementById('curGen'), cL=document.getElementById('curLoad'), cS=document.getElementById('curSoc');
+  if(cG){cG.setAttribute('x1',x);cG.setAttribute('x2',x);}
+  if(cL){cL.setAttribute('x1',x);cL.setAttribute('x2',x);}
+  if(cS){cS.setAttribute('x1',x);cS.setAttribute('x2',x);}
+}
+
+function setFlow(el, active, reverse){
+  if(!el)return;
+  el.classList.remove('flow-active','flow-reverse','dim');
+  if(active){
+    el.classList.add(reverse?'flow-reverse':'flow-active');
+  } else {
+    el.classList.add('dim');
+  }
+}
+
+let prevGf=0;
+function render(){
+  const d=DATA[idx];
+  mWT.innerHTML=fmt(d.wt)+'<span class="u">kW</span>';
+  mPV.innerHTML=fmt(d.pv)+'<span class="u">kW</span>';
+  mGrid.innerHTML=fmt(d.grid)+'<span class="u">kW</span>';
+  mCBS.innerHTML=fmt(d.cbs)+'<span class="u">kW</span>';
+  mSoC.innerHTML=fmt(d.soc,1)+'<span class="u">%</span>';
+  socFill.style.width=d.soc+'%';
+  socBar.classList.remove('low','med');
+  if(d.soc<30) socBar.classList.add('low');
+  else if(d.soc<60) socBar.classList.add('med');
+
+  lblWTTxt.textContent=fmt(d.wt,1)+'kW';
+  lblPVTxt.textContent=fmt(d.pv,1)+'kW';
+  lblGridTxt.textContent=fmt(d.grid,2)+'kW';
+  lblCBSTxt.textContent=fmt(d.cbs,2)+'kW';
+  lblSocTxt.textContent='SoC '+fmt(d.soc,0)+'%';
+
+  tsMain.textContent=d.t.slice(0,16);
+  tsIdx.textContent=idx+1;
+  tsRange.value=idx;
+  sliderLbl.textContent=idx+1;
+
+  const gridImport = !d.gf && d.grid > 0.01;
+  const renewableTotal = d.wt + d.pv;
+  const surplus = renewableTotal - d.cbs;
+  const exporting = !d.gf && surplus > 0.01;
+
+  const prevSoc = idx > 0 ? DATA[idx-1].soc : d.soc;
+  const socDelta = d.soc - prevSoc;
+  const bpsCharging = socDelta > 0.05;
+  const bpsDischarging = socDelta < -0.05;
+
+  const gridChargingBPS = !d.gf && bpsCharging && surplus < 0.01;
+
+  const bus2ToBus3 = (d.gf && d.cbs > 0.01) || renewableTotal > 0.01 || bpsDischarging;
+
+  const wtFlow = d.wt > 0.01 || bpsDischarging || gridChargingBPS;
+  const pvFlow = d.pv > 0.01 || bpsDischarging || gridChargingBPS;
+
+  setFlow($('ln-gridFeed'), gridImport || gridChargingBPS, false);
+  setFlow($('ln-left1'), gridImport, false);
+  setFlow($('ln-left2'), gridImport, false);
+
+  const cb2Open = exporting || d.gf;
+  const cb2Line = $('cb2Line');
+  if (cb2Line) {
+    if (cb2Open) {
+      cb2Line.setAttribute('transform', 'rotate(40 140 382)');
+      cb2Line.setAttribute('stroke', '#c03020');
+    } else {
+      cb2Line.removeAttribute('transform');
+      cb2Line.setAttribute('stroke', '#2a6aaa');
+    }
+  }
+
+  setFlow($('ln-cen1'), exporting || gridChargingBPS, exporting && !gridChargingBPS);
+  setFlow($('ln-cen2'), exporting || gridChargingBPS, exporting && !gridChargingBPS);
+
+  setFlow($('ln-wt-ctrl'), d.wt > 0.01, false);
+  setFlow($('ln-ctrl-pv'), d.pv > 0.01, true);
+
+  setFlow($('ln-ctrl-bpsWT'), bpsCharging || bpsDischarging, bpsDischarging);
+  setFlow($('ln-bpsPV-ctrl'), bpsCharging || bpsDischarging, bpsCharging);
+
+  const wtCtrlInvReverse = gridChargingBPS && d.wt < 0.01 && !(d.gf && d.cbs > 0.01);
+  const pvCtrlInvReverse = gridChargingBPS && d.pv < 0.01 && !(d.gf && d.cbs > 0.01);
+  setFlow($('ln-ctrlWT-inv'), wtFlow, wtCtrlInvReverse);
+  setFlow($('ln-ctrlPV-inv'), pvFlow, pvCtrlInvReverse);
+
+  setFlow($('ln-wt-bus2'), wtFlow, wtCtrlInvReverse);
+  setFlow($('ln-pv-bus2'), pvFlow, pvCtrlInvReverse);
+
+  setFlow($('ln-trup1'), bus2ToBus3, false);
+  setFlow($('ln-trup2'), bus2ToBus3, false);
+
+  const loadActive = d.cbs > 0.01;
+  setFlow($('ln-bus3-mbs1'), loadActive, false);
+  setFlow($('ln-bus3-mbs2'), loadActive, false);
+  setFlow($('ln-bus3-sbs1'), loadActive, false);
+  setFlow($('ln-bus3-sbs2'), loadActive, false);
+  setFlow($('ln-bus3-scbs1'), loadActive, false);
+  setFlow($('ln-bus3-scbs2'), loadActive, false);
+  setFlow($('ln-bus4-mbs'), loadActive, false);
+  setFlow($('ln-bus5-sbs'), loadActive, false);
+  setFlow($('ln-bus6-scbs'), loadActive, false);
+
+  const sun=$('sunIcon');
+  if(sun){
+    if(d.pv<0.01){sun.style.opacity='.25';sun.style.fill='#a0a0a0';}
+    else {sun.style.opacity='1';sun.style.fill='#f5c030';}
+  }
+
+  updateGridIsolation(d.gf, prevGf);
+
+  if(d.gf!==prevGf){
+    if(d.gf===1){logEvent(d.t,'⚡ Grid failure — BUS-1 isolated, island mode','warn');}
+    else {logEvent(d.t,'✓ Grid restored — resynchronised','ok');}
+  }
+  if(d.soc<25 && DATA[Math.max(0,idx-1)].soc>=25){logEvent(d.t,`BPS SoC critical (${fmt(d.soc,1)}%)`,'warn');}
+
+  prevGf=d.gf;
+  updateCursors();
+}
+
+function step(){
+  if(idx<N-1){idx++;render();}
+  else {pause();logEvent(DATA[N-1].t,'Simulation complete',''); }
+}
+function play(){
+  if(playing)return;
+  playing=true;$('btnPlay').textContent='⏸ PAUSE';
+  timer=setInterval(step,speed);
+}
+function pause(){
+  playing=false;$('btnPlay').textContent='▶ PLAY';
+  if(timer){clearInterval(timer);timer=null;}
+}
+$('btnPlay').onclick=()=>{playing?pause():play();};
+$('btnReset').onclick=()=>{pause();idx=0;prevGf=0;evtLog.innerHTML='<div class="e ok"><span class="ts">00:00</span> System reset</div>';render();};
+$('btnStep').onclick=()=>{pause();step();};
+$('btnJumpFault').onclick=()=>{
+  pause();
+  let found=-1;
+  for(let i=idx+1;i<N;i++){if(DATA[i].gf===1 && (i===0 || DATA[i-1].gf===0)){found=i;break;}}
+  if(found===-1){for(let i=0;i<N;i++){if(DATA[i].gf===1 && (i===0 || DATA[i-1].gf===0)){found=i;break;}}}
+  if(found>=0){idx=Math.max(0,found-2);render();}
+};
+tsRange.oninput=e=>{pause();idx=parseInt(e.target.value);render();};
+$('speedSel').onchange=e=>{speed=parseInt(e.target.value);if(playing){pause();play();}};
+
+(function(){
+  const rz=document.getElementById('resizer');
+  const rp=document.getElementById('right');
+  const main=document.getElementById('main');
+  let dragging=false;
+  rz.addEventListener('mousedown',e=>{
+    dragging=true;
+    rz.classList.add('active');
+    document.body.classList.add('resizing');
+    document.body.style.cursor='ew-resize';
+    e.preventDefault();
+  });
+  window.addEventListener('mousemove',e=>{
+    if(!dragging)return;
+    const rect=main.getBoundingClientRect();
+    let w=rect.right-e.clientX;
+    const min=480,max=Math.min(900,rect.width-300);
+    if(w<min)w=min;if(w>max)w=max;
+    rp.style.width=w+'px';
+  });
+  window.addEventListener('mouseup',()=>{
+    if(!dragging)return;
+    dragging=false;
+    rz.classList.remove('active');
+    document.body.classList.remove('resizing');
+    document.body.style.cursor='';
+  });
+  rz.addEventListener('touchstart',e=>{dragging=true;rz.classList.add('active');},{passive:true});
+  window.addEventListener('touchmove',e=>{
+    if(!dragging||!e.touches[0])return;
+    const rect=main.getBoundingClientRect();
+    let w=rect.right-e.touches[0].clientX;
+    const min=480,max=Math.min(900,rect.width-300);
+    if(w<min)w=min;if(w>max)w=max;
+    rp.style.width=w+'px';
+  },{passive:true});
+  window.addEventListener('touchend',()=>{
+    if(!dragging)return;
+    dragging=false;rz.classList.remove('active');
+  });
+  rz.addEventListener('dblclick',()=>{rp.style.width='640px';});
+})();
+
+let currentCase='I';
+function setCase(cs){
+  if(cs===currentCase)return;
+  currentCase=cs;
+  pause();
+  idx=0; prevGf=0;
+  evtLog.innerHTML=`<div class="e ok"><span class="ts">00:00</span> Case Study ${cs} loaded</div>`;
+  render();
+}
+$('csSel').onchange=e=>setCase(e.target.value);
+
+drawBase();
+render();
+</script>
+
+
+<script id="capture-autostart">
+(function(){
+  const START_IDX = 56;
+  const END_IDX   = 79;
+  const STEP_MS   = 250;
+  function arm(){
+    // Wait until the main script's globals exist.
+    if (typeof DATA === 'undefined' || typeof render !== 'function') {
+      return setTimeout(arm, 30);
+    }
+    // Seed playback at our start frame.
+    idx = START_IDX;
+    prevGf = (START_IDX > 0) ? DATA[START_IDX - 1].gf : 0;
+    render();
+    // Clear any timer the base script may have started, then start our own.
+    if (typeof timer !== 'undefined' && timer) { clearInterval(timer); timer = null; }
+    playing = true;
+    timer = setInterval(function(){
+      if (idx < END_IDX) {
+        idx++;
+        render();
+      } else {
+        // Seamless loop back to START_IDX. Resetting prevGf ensures the
+        // grid-fault banner re-arms on the next iteration.
+        idx = START_IDX;
+        prevGf = (START_IDX > 0) ? DATA[START_IDX - 1].gf : 0;
+        render();
+      }
+    }, STEP_MS);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', arm);
+  } else {
+    arm();
+  }
+})();
+</script>
+</body>
+</html>
